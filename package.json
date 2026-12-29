@@ -1,0 +1,141 @@
+{
+  "name": "@capgo/capacitor-native-surface",
+  "version": "9.0.0",
+  "description": "Capacitor plugin for ultra-low-latency native GPU-to-Canvas streaming (VideoToolbox/MediaCodec -> WebCodecs/WebGL2) and same-layer native view hosting.",
+  "main": "dist/plugin.cjs.js",
+  "module": "dist/esm/index.js",
+  "types": "dist/esm/index.d.ts",
+  "unpkg": "dist/plugin.js",
+  "files": [
+    "android/src/main/",
+    "android/build.gradle",
+    "android/proguard-rules.pro",
+    "dist/",
+    "ios/Sources",
+    "ios/Tests",
+    "Package.swift",
+    "CapgoCapacitorNativeSurface.podspec"
+  ],
+  "author": "Martin Donadieu <martin@capgo.app>",
+  "license": "MPL-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Cap-go/capacitor-native-surface.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Cap-go/capacitor-native-surface/issues"
+  },
+  "homepage": "https://capgo.app/docs/plugins/native-surface/",
+  "keywords": [
+    "capacitor",
+    "plugin",
+    "native-surface",
+    "gpu-canvas",
+    "webcodecs",
+    "webgl2",
+    "metal",
+    "videotoolbox",
+    "mediacodec",
+    "same-layer",
+    "ios",
+    "android",
+    "capgo"
+  ],
+  "scripts": {
+    "verify": "bun run verify:ios && bun run verify:android && bun run verify:web",
+    "verify:ios": "xcodebuild -scheme CapgoCapacitorNativeSurface -destination generic/platform=iOS",
+    "verify:android": "cd android && ./gradlew clean build test && cd ..",
+    "verify:web": "bun run build && bun run test",
+    "lint": "bun run check:ios-dynamic-dispatch && bun run eslint && bun run prettier -- --check && bun run swiftlint -- lint",
+    "fmt": "bun run eslint -- --fix && bun run prettier -- --write && bun run swiftlint -- --fix --format",
+    "eslint": "eslint \"**/*.ts\"",
+    "prettier": "prettier-pretty-check \"**/*.{css,html,ts,js,java}\" --plugin=prettier-plugin-java",
+    "swiftlint": "node-swiftlint",
+    "docgen": "docgen --api NativeSurfacePlugin --output-readme README.md --output-json dist/docs.json",
+    "build": "bun run clean && bun run docgen && tsc && rollup -c rollup.config.mjs",
+    "clean": "rimraf ./dist",
+    "watch": "tsc --watch",
+    "test": "vitest run",
+    "prepublishOnly": "bun run build",
+    "check:wiring": "node scripts/check-capacitor-plugin-wiring.mjs",
+    "check:cap9-deprecated": "node scripts/check-cap9-deprecated.mjs",
+    "check:ios-dynamic-dispatch": "node scripts/check-ios-dynamic-dispatch.mjs",
+    "example:install": "cd example-app && bun install --frozen-lockfile",
+    "example:build": "bun run build && cd example-app && bun install --frozen-lockfile && bun run build",
+    "changelog:ai": "node scripts/generate-ai-changelog.mjs"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/cli": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/docgen": "^0.3.1",
+    "@capacitor/ios": "^9.0.0",
+    "@eslint/js": "^10.0.1",
+    "@ionic/prettier-config": "^4.0.0",
+    "@ionic/swiftlint-config": "^2.0.0",
+    "@types/node": "^25.9.1",
+    "eslint": "^10.4.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-import": "^2.32.0",
+    "husky": "^9.1.7",
+    "prettier": "^3.8.3",
+    "prettier-plugin-java": "^2.9.2",
+    "prettier-pretty-check": "^0.2.0",
+    "rimraf": "^6.1.3",
+    "rollup": "^4.60.4",
+    "swiftlint": "^2.0.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.59.4",
+    "vitest": "^3.2.4"
+  },
+  "peerDependencies": {
+    "@capacitor/core": "^9.0.0"
+  },
+  "prettier": "@ionic/prettier-config",
+  "swiftlint": {
+    "excluded": [
+      "${PWD}/node_modules",
+      "${PWD}/ios/Pods",
+      "${PWD}/example-app",
+      "${PWD}/.build",
+      "${PWD}/.swiftpm"
+    ],
+    "line_length": {
+      "warning": 180,
+      "error": 220
+    },
+    "identifier_name": {
+      "min_length": 1,
+      "max_length": 50
+    },
+    "type_body_length": {
+      "warning": 450,
+      "error": 550
+    },
+    "file_length": {
+      "warning": 550,
+      "error": 650
+    },
+    "function_body_length": {
+      "warning": 100,
+      "error": 150
+    },
+    "cyclomatic_complexity": {
+      "warning": 30,
+      "error": 40
+    },
+    "function_parameter_count": {
+      "warning": 10,
+      "error": 12
+    },
+    "disabled_rules": ["large_tuple", "nesting", "notification_center_detachment", "force_unwrapping", "trailing_comma", "statement_position"]
+  },
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    },
+    "android": {
+      "src": "android"
+    }
+  }
+}
