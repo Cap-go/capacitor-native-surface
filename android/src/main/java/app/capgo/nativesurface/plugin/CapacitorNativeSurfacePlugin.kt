@@ -17,7 +17,7 @@ import kotlin.math.roundToInt
 
 @CapacitorPlugin(name = "NativeSurface")
 class CapacitorNativeSurfacePlugin : Plugin() {
-    private val pluginVersion = "9.0.0"
+    private val pluginVersion = "9.0.1"
     private val nativeViewHost = NativeViewHost()
 
     override fun load() {

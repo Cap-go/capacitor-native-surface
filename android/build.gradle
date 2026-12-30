@@ -22,7 +22,7 @@ android {
         consumerProguardFiles "proguard-rules.pro"
         minSdkVersion project.hasProperty('minSdkVersion') ? rootProject.ext.minSdkVersion : 26
         versionCode 1
-        versionName "9.0.0"
+        versionName "9.0.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {

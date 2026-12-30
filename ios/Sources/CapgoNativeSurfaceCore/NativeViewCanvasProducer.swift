@@ -56,7 +56,7 @@ open class UIViewSurfaceProducer: NSObject, NativeSurfaceProducer {
         }
     }
 
-    public func start(config: NativeSurfaceConfig, sink: NativeSurfaceSink) throws {
+    open func start(config: NativeSurfaceConfig, sink: NativeSurfaceSink) throws {
         self.config = config
         self.sink = sink
         self.isStopped = false
@@ -71,7 +71,7 @@ open class UIViewSurfaceProducer: NSObject, NativeSurfaceProducer {
         }
     }
 
-    public func stop() {
+    open func stop() {
         isStopped = true
         renderTimer?.cancel()
         renderTimer = nil
@@ -93,7 +93,7 @@ open class UIViewSurfaceProducer: NSObject, NativeSurfaceProducer {
         }
     }
 
-    public func resize(width: Int, height: Int) {
+    open func resize(width: Int, height: Int) {
         DispatchQueue.main.async { [weak self] in
             guard let self = self, !self.isStopped, let cfg = self.config else { return }
             let nextConfig = NativeSurfaceConfig(
@@ -126,7 +126,7 @@ open class UIViewSurfaceProducer: NSObject, NativeSurfaceProducer {
         }
     }
 
-    public func handleInput(_ event: SurfaceInputEvent) {
+    open func handleInput(_ event: SurfaceInputEvent) {
         DispatchQueue.main.async { [weak self] in
             guard let self = self, !self.isStopped, let view = self.hostedView else { return }
             let pt = CGPoint(
@@ -179,7 +179,7 @@ open class UIViewSurfaceProducer: NSObject, NativeSurfaceProducer {
         }
     }
 
-    public func handleCommand(_ command: String, payload: [String: String]) -> [String: Any]? {
+    open func handleCommand(_ command: String, payload: [String: String]) -> [String: Any]? {
         if command == "redraw" || command == "refresh" {
             setNeedsRender()
             return ["ok": true]
