@@ -349,6 +349,10 @@ export interface SurfaceTelemetry {
    * Active web decoding/compositing path.
    */
   rendererMode: 'worker-webcodecs' | 'main-webcodecs' | 'web-fallback';
+  /** Actual canvas context, independent of the decoding thread. */
+  renderer?: 'webgl2' | '2d';
+  /** Reason for selecting a fallback renderer, when applicable. */
+  rendererReason?: string;
   /**
    * Active codec identifier (e.g. `'avc1.640028'`).
    */

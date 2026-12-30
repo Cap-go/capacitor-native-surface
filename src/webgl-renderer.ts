@@ -10,7 +10,18 @@ export class WebGLFrameRenderer {
   private uStackedAlpha: WebGLUniformLocation | null = null;
   private canvas: HTMLCanvasElement | OffscreenCanvas;
 
-  constructor(canvas: HTMLCanvasElement | OffscreenCanvas) {
+  public readonly renderer: 'webgl2' | '2d';
+  private lost = false;
+  private readonly onLost = (): void => {
+    if (this.lost) return;
+    this.lost = true;
+    this.onError?.(new Error('WebGL2 context lost (possible context limit)'));
+  };
+
+  constructor(
+    canvas: HTMLCanvasElement | OffscreenCanvas,
+    private readonly onError?: (error: Error) => void,
+  ) {
     this.canvas = canvas;
     const gl = canvas.getContext('webgl2', {
       alpha: true,
@@ -23,14 +34,17 @@ export class WebGLFrameRenderer {
       powerPreference: 'high-performance',
     }) as WebGL2RenderingContext | null;
 
+    this.renderer = gl ? 'webgl2' : '2d';
     if (gl) {
       this.gl = gl;
       this.initGL(gl);
+      canvas.addEventListener('webglcontextlost', this.onLost);
     } else {
       this.ctx2d = canvas.getContext('2d', {
         alpha: true,
         desynchronized: true,
       }) as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
+      if (!this.ctx2d) throw new Error('Neither WebGL2 nor Canvas 2D is available');
     }
   }
 
@@ -96,7 +110,12 @@ export class WebGLFrameRenderer {
     return shader;
   }
 
+  public get contextLost(): boolean {
+    return this.lost;
+  }
+
   public drawVideoFrame(frame: VideoFrame, displayWidth: number, displayHeight: number, stackedAlpha: boolean): void {
+    if (this.lost) return;
     if (this.canvas.width !== displayWidth || this.canvas.height !== displayHeight) {
       this.canvas.width = displayWidth;
       this.canvas.height = displayHeight;
@@ -112,26 +131,12 @@ export class WebGLFrameRenderer {
       gl.uniform1f(this.uStackedAlpha, stackedAlpha ? 1.0 : 0.0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     } else if (this.ctx2d) {
-      this.ctx2d.clearRect(0, 0, displayWidth, displayHeight);
-      if (stackedAlpha) {
-        this.ctx2d.drawImage(
-          frame as unknown as CanvasImageSource,
-          0,
-          0,
-          frame.displayWidth,
-          frame.displayHeight / 2,
-          0,
-          0,
-          displayWidth,
-          displayHeight,
-        );
-      } else {
-        this.ctx2d.drawImage(frame as unknown as CanvasImageSource, 0, 0, displayWidth, displayHeight);
-      }
+      drawCanvasFrame(this.ctx2d, frame, displayWidth, displayHeight, stackedAlpha);
     }
   }
 
   public destroy(): void {
+    this.canvas.removeEventListener('webglcontextlost', this.onLost);
     if (this.gl) {
       if (this.texture) this.gl.deleteTexture(this.texture);
       if (this.program) this.gl.deleteProgram(this.program);
@@ -141,4 +146,26 @@ export class WebGLFrameRenderer {
     }
     this.ctx2d = null;
   }
+}
+
+// Also embedded in the worker. Keep this function self-contained.
+export function drawCanvasFrame(
+  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+  frame: VideoFrame,
+  width: number,
+  height: number,
+  alpha: boolean,
+): void {
+  ctx.clearRect(0, 0, width, height);
+  if (!alpha) {
+    ctx.drawImage(frame, 0, 0, width, height);
+    return;
+  }
+  const half = frame.displayHeight / 2;
+  ctx.drawImage(frame, 0, 0, frame.displayWidth, half, 0, 0, width, height);
+  const color = ctx.getImageData(0, 0, width, height);
+  ctx.drawImage(frame, 0, half, frame.displayWidth, half, 0, 0, width, height);
+  const mask = ctx.getImageData(0, 0, width, height);
+  for (let i = 0; i < color.data.length; i += 4) color.data[i + 3] = mask.data[i];
+  ctx.putImageData(color, 0, 0);
 }

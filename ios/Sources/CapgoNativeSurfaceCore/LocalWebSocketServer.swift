@@ -14,6 +14,7 @@ public final class LocalWebSocketServer {
 
     private let queue = DispatchQueue(label: "app.capgo.nativesurface.ws", qos: .userInteractive)
     private var listener: NWListener?
+    private let lifecycle = NSLock()
     private let lock = NSLock()
     private var clientsBySurface: [String: [ObjectIdentifier: NWConnection]] = [:]
     private var surfaceByClient: [ObjectIdentifier: String] = [:]
@@ -27,6 +28,8 @@ public final class LocalWebSocketServer {
     }
 
     public func start() throws -> UInt16 {
+        lifecycle.lock()
+        defer { lifecycle.unlock() }
         if let existingPort = currentPortIfRunning() {
             return existingPort
         }
@@ -95,6 +98,8 @@ public final class LocalWebSocketServer {
     }
 
     public func stop() {
+        lifecycle.lock()
+        defer { lifecycle.unlock() }
         listener?.cancel()
         listener = nil
 

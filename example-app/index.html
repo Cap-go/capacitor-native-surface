@@ -15,7 +15,50 @@
       <button id="btn-modal" class="pill">Open HTML Modal</button>
     </header>
 
-    <main class="feed">
+    <nav class="tabs controls">
+      <button id="original" class="active">Demos</button>
+      <button id="open-lab">Multi-Layer Stack &amp; Limit Lab</button>
+    </nav>
+    <main class="feed" id="lab" hidden>
+      <div class="controls">
+        <button id="show-stack">Show six layers</button>
+        <select id="base" aria-label="Layer 1"><option value="demo-metal">metal-orb</option><option value="demo-nearby-map">native-map · iOS</option></select>
+      </div>
+      <div id="stack" hidden></div>
+      <template id="showcase-template">
+        <canvas aria-label="L1 Native"></canvas><b>L1 Native</b>
+        <article><strong>L2 HTML</strong><button id="count">Tap here</button><p>Scroll this card ↕</p><p>Drag the glowing orb across the card. Tilt it with the blue pill.</p></article>
+        <canvas aria-label="L3 Native"></canvas><b>L3 Native · drag</b>
+        <button id="angle" class="pill">L4 HTML · tilt</button>
+        <canvas aria-label="L5 Native"></canvas><b>L5 Native</b>
+        <button id="front">L6 HTML · modal ↗</button>
+      </template>
+      <div id="limit" role="status"></div>
+      <section id="metrics" class="hud">
+        <div class="stat"><span class="label">Active native</span><strong>0</strong></div>
+        <div class="stat"><span class="label">Layers</span><strong>0</strong></div>
+        <div class="stat"><span class="label">Total FPS</span><strong>0</strong></div>
+        <div class="stat"><span class="label">Min FPS</span><strong>0</strong></div>
+        <div class="stat"><span class="label">Drops</span><strong>0</strong></div>
+        <div class="stat"><span class="label">Decode ms</span><strong>0</strong></div>
+        <div class="stat"><span class="label">WebGL2 / 2D</span><strong>0 / 0</strong></div>
+      </section>
+      <div class="controls">
+        <select id="source" aria-label="Producer"><option value="demo-metal">metal-orb</option><option>native-view-canvas</option><option>mixed</option></select>
+        <select id="size" aria-label="Resolution"><option>240x160</option><option>360x240</option><option>480x320</option></select>
+        <select id="rate" aria-label="FPS"><option value="60">60 FPS</option><option value="30">30 FPS</option></select>
+      </div>
+      <div class="controls">
+        <button data-add="1">+1 Layer Pair (Native+HTML)</button>
+        <button data-add="2">+2</button><button data-add="4">+4</button>
+        <button class="pill" id="ramp">Auto-Ramp to Limit</button><button id="stop-all">Stop All</button>
+      </div>
+      <small>Adding pairs replaces the showcase. Tap an HTML tag to tilt its canvas. Ramp adds one pair every 2s up to 20. Stop to change settings.</small>
+      <div class="results">
+        <table><thead><tr><th>Layers</th><th>Avg FPS</th><th>Min FPS</th><th>Dec ms</th><th>Drops</th><th>GL / 2D</th><th>Status</th></tr></thead><tbody id="samples"></tbody></table>
+      </div>
+    </main>
+    <main class="feed" id="demos">
       <section class="hud" id="hud">
         <div class="stat"><span class="label">FPS</span><strong id="m-fps">--</strong></div>
         <div class="stat"><span class="label">Native Enc</span><strong id="m-enc">-- ms</strong></div>

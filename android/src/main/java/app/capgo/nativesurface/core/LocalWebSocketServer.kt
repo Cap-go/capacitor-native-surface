@@ -174,14 +174,19 @@ class LocalWebSocketServer {
 
             val conn = ClientConnection(surfaceId, socket)
             client = conn
-            clientsBySurface.computeIfAbsent(surfaceId) { CopyOnWriteArrayList() }.add(conn)
+            clientsBySurface.compute(surfaceId) { _, clients ->
+                (clients ?: CopyOnWriteArrayList()).apply { add(conn) }
+            }
             onClientConnected?.invoke(surfaceId, conn)
 
             readFramesLoop(input, conn)
         } catch (_: Throwable) {
         } finally {
             client?.let { conn ->
-                clientsBySurface[conn.surfaceId]?.remove(conn)
+                clientsBySurface.computeIfPresent(conn.surfaceId) { _, clients ->
+                    clients.remove(conn)
+                    clients.takeUnless { it.isEmpty() }
+                }
                 conn.close()
                 onClientDisconnected?.invoke(conn.surfaceId, conn)
             } ?: try { socket.close() } catch (_: Throwable) {}

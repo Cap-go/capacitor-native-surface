@@ -32,8 +32,11 @@ class NativeSurfaceSession(
     }
 
     fun stop() {
-        producer.stop()
-        encoder.stop()
+        try {
+            producer.stop()
+        } finally {
+            encoder.stop()
+        }
     }
 
     private val clients = mutableSetOf<LocalWebSocketServer.ClientConnection>()
@@ -138,6 +141,7 @@ object NativeSurfaceManager {
     fun getApplicationContext(): Context? = appContext
 
     @JvmStatic
+    @Synchronized
     fun ensureBuiltinsRegistered() {
         if (initialized.compareAndSet(false, true)) {
             NativeSurfaceRegistry.registerProducer("demo-metal") { DemoShaderProducer() }
@@ -164,7 +168,8 @@ object NativeSurfaceManager {
         try {
             session.start()
         } catch (t: Throwable) {
-            sessions.remove(config.surfaceId)
+            sessions.remove(config.surfaceId, session)
+            runCatching { session.stop() }
             throw t
         }
         return transport

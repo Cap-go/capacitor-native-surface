@@ -77,8 +77,7 @@ open class UIViewSurfaceProducer: NSObject, NativeSurfaceProducer {
         renderTimer = nil
         sink = nil
 
-        DispatchQueue.main.async { [weak self] in
-            guard let self = self else { return }
+        DispatchQueue.main.async {
             if let view = self.hostedView, let cfg = self.config {
                 self.destroyView(view, config: cfg)
                 view.removeFromSuperview()

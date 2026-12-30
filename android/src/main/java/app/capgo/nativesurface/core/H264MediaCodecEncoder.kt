@@ -30,7 +30,7 @@ class H264MediaCodecEncoder {
 
     var onEncodedFrame: ((EncodedFrame) -> Unit)? = null
 
-    private var codec: MediaCodec? = null
+    @Volatile private var codec: MediaCodec? = null
     private var inputSurface: Surface? = null
     private var drainThread: Thread? = null
     private val running = AtomicBoolean(false)
@@ -58,12 +58,11 @@ class H264MediaCodecEncoder {
         }
 
         val mc = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+        this.codec = mc
         mc.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
         val surface = mc.createInputSurface()
-        mc.start()
-
-        this.codec = mc
         this.inputSurface = surface
+        mc.start()
         this.running.set(true)
         this.frameSeq.set(0)
         this.lastAvcC = null

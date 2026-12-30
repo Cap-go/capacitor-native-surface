@@ -108,3 +108,100 @@ it('returns the displayed timestamp modulo 32 bits only for feedback streams', (
   expect(input.getUint8(0)).toBe(9);
   expect(input.getUint32(20, true)).toBe(42);
 });
+
+it('isolates 20 native streams, reports fallback and releases each socket once', async () => {
+  const { Capacitor } = await import('@capacitor/core');
+  const { NativeSurface } = await import('./plugin');
+  vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+  vi.stubGlobal('window', { devicePixelRatio: 1 });
+  vi.stubGlobal('VideoDecoder', class {});
+  const sockets: string[] = [];
+  const close = vi.fn();
+  vi.stubGlobal(
+    'WebSocket',
+    class {
+      constructor(_url: string, protocols: string[]) {
+        sockets.push(protocols[0]);
+      }
+      close = close;
+    },
+  );
+  const start = vi.fn(async () => ({ width: 240, height: 160, port: 1234, token: 'token', stackedAlpha: true }));
+  const stop = vi.fn(async () => {});
+  const plugin = await import('./plugin');
+  vi.spyOn(plugin, 'NativeSurface', 'get').mockReturnValue({
+    ...NativeSurface,
+    startSurface: start,
+    stopSurface: stop,
+  } as unknown as typeof NativeSurface);
+  const onTelemetry = vi.fn();
+  const clients = Array.from(
+    { length: 20 },
+    (_, i) =>
+      new NativeSurfaceClient(
+        Object.assign(new EventTarget(), {
+          getBoundingClientRect: () => ({}),
+          getContext: (type: string) => (type === '2d' ? {} : null),
+        }) as unknown as HTMLCanvasElement,
+        { surfaceId: 'test_' + i, producer: 'demo-metal', forwardInput: false, onTelemetry },
+      ),
+  );
+  try {
+    await Promise.all(clients.map((client) => client.start()));
+    expect(new Set(sockets).size).toBe(20);
+    clients[0]['lastStatsTime'] = performance.now() - 600;
+    clients[0]['recordTelemetryFrame']('main-webcodecs');
+    expect(onTelemetry).toHaveBeenCalledWith(
+      expect.objectContaining({ renderer: '2d', rendererReason: 'WebGL2 unavailable' }),
+    );
+    await clients[0].stop();
+    expect(close).toHaveBeenCalledTimes(1);
+    await Promise.all(clients.map((client) => client.stop()));
+    expect(close).toHaveBeenCalledTimes(20);
+    expect(stop).toHaveBeenCalledTimes(20);
+    for (const client of clients) expect(stop).toHaveBeenCalledWith({ surfaceId: client.surfaceId });
+    const pending = clients[0].start();
+    await clients[0].stop();
+    await pending;
+    expect(sockets).toHaveLength(20);
+    expect(stop).toHaveBeenCalledTimes(21);
+  } finally {
+    vi.restoreAllMocks();
+  }
+});
+
+it('reports context eviction once and detaches the listener on destroy', async () => {
+  const { WebGLFrameRenderer } = await import('./webgl-renderer');
+  const canvas = Object.assign(new EventTarget(), { getContext: () => ({}) }) as unknown as HTMLCanvasElement;
+  const error = vi.fn();
+  const init = vi.spyOn(WebGLFrameRenderer.prototype as any, 'initGL').mockImplementation(() => {});
+  const renderer = new WebGLFrameRenderer(canvas, error);
+  init.mockRestore();
+  expect(renderer.renderer).toBe('webgl2');
+  canvas.dispatchEvent(new Event('webglcontextlost'));
+  expect(renderer.contextLost).toBe(true);
+  renderer.destroy();
+  canvas.dispatchEvent(new Event('webglcontextlost'));
+  expect(error).toHaveBeenCalledTimes(1);
+  expect(error.mock.calls[0][0].message).toContain('context lost');
+});
+
+it('reconstructs the stacked mask on Canvas 2D when WebGL2 is unavailable', async () => {
+  const { WebGLFrameRenderer } = await import('./webgl-renderer');
+  const color = { data: new Uint8ClampedArray([10, 20, 30, 255]) };
+  const mask = { data: new Uint8ClampedArray([71, 71, 71, 255]) };
+  const ctx = {
+    clearRect: vi.fn(),
+    drawImage: vi.fn(),
+    getImageData: vi.fn().mockReturnValueOnce(color).mockReturnValueOnce(mask),
+    putImageData: vi.fn(),
+  };
+  const canvas = Object.assign(new EventTarget(), {
+    getContext: (type: string) => (type === '2d' ? ctx : null),
+  }) as unknown as HTMLCanvasElement;
+  const renderer = new WebGLFrameRenderer(canvas);
+  renderer.drawVideoFrame({ displayWidth: 1, displayHeight: 2 } as VideoFrame, 1, 1, true);
+  expect(ctx.putImageData).toHaveBeenCalledWith(color, 0, 0);
+  expect(Array.from(color.data)).toEqual([10, 20, 30, 71]);
+  renderer.destroy();
+});

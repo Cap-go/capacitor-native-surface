@@ -20,10 +20,9 @@ public final class NativeSurfaceManager {
 
     public func ensureBuiltinsRegistered() {
         lock.lock()
-        let already = didRegisterBuiltins
+        defer { lock.unlock() }
+        guard !didRegisterBuiltins else { return }
         didRegisterBuiltins = true
-        lock.unlock()
-        guard !already else { return }
 
         NativeSurfaceRegistry.shared.registerProducer(type: "demo-metal") { MetalShaderProducer() }
         NativeSurfaceRegistry.shared.registerProducer(type: "demo-camera") { CameraSurfaceProducer() }
@@ -58,8 +57,9 @@ public final class NativeSurfaceManager {
             try session.start()
         } catch {
             lock.lock()
-            sessions.removeValue(forKey: config.surfaceId)
+            if sessions[config.surfaceId] === session { sessions.removeValue(forKey: config.surfaceId) }
             lock.unlock()
+            session.stop()
             throw error
         }
 

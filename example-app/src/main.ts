@@ -1,6 +1,8 @@
 import { Capacitor } from '@capacitor/core';
 import { NativeSurface, NativeSurfaceClient, NativeViewController, type SurfaceTelemetry } from '@capgo/capacitor-native-surface';
 
+import { showStack, stopLab } from './lab';
+
 const canvas = document.getElementById('gpu-canvas') as HTMLCanvasElement;
 const surfaceFrame = document.getElementById('surface-frame') as HTMLDivElement;
 
@@ -209,3 +211,38 @@ mapButton.addEventListener('click', async () => {
 });
 
 void restartSurface();
+
+
+const demos = document.getElementById('demos')!;
+const lab = document.getElementById('lab')!;
+const openLab = document.getElementById('open-lab') as HTMLButtonElement;
+const original = document.getElementById('original') as HTMLButtonElement;
+
+async function switchTab(toLab: boolean) {
+  if (lab.hidden !== toLab || mapButton.disabled) return;
+  openLab.disabled = original.disabled = true;
+  try {
+    if (toLab) {
+      await Promise.all([client?.stop(), mapController?.stop(), modeBController?.unmount()]);
+      client = mapController = modeBController = null;
+      mapSlot.replaceChildren();
+      mapSlot.hidden = glassButton.hidden = true;
+      mapButton.textContent = 'Open canvas map';
+      mapButton.setAttribute('aria-expanded', 'false');
+      document.body.classList.remove('glass-mounted');
+      modeBSlot.querySelector('span')!.hidden = false;
+      btnMountB.textContent = 'Mount Mode B View';
+      modeBStatus.textContent = 'Unmounted';
+    } else await stopLab();
+    demos.hidden = toLab;
+    lab.hidden = !toLab;
+    original.classList.toggle('active', !toLab);
+    openLab.classList.toggle('active', toLab);
+    if (toLab) await showStack();
+    else await restartSurface();
+  } finally {
+    openLab.disabled = original.disabled = false;
+  }
+}
+openLab.onclick = () => void switchTab(true);
+original.onclick = () => void switchTab(false);
