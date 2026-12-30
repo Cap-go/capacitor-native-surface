@@ -10,6 +10,7 @@ class NativeSurfaceSession(
     private val server: LocalWebSocketServer
 ) {
     private val encoder = H264MediaCodecEncoder()
+    private val stopping = AtomicBoolean(false)
     private val sentConfig = AtomicBoolean(false)
 
     private val feedback = if (producer is DemoShaderProducer && config.options["frameFeedback"] == "1") FramePacer() else null
@@ -32,10 +33,8 @@ class NativeSurfaceSession(
     }
 
     fun stop() {
-        try {
-            producer.stop()
-        } finally {
-            encoder.stop()
+        if (stopping.compareAndSet(false, true)) {
+            producer.stop(Runnable { encoder.stop() })
         }
     }
 

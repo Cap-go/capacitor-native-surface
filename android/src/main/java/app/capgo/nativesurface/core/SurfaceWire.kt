@@ -138,6 +138,19 @@ interface NativeSurfaceProducer {
     val producerType: String
     fun start(config: NativeSurfaceConfig, inputSurface: Surface, onFrameSubmitted: () -> Unit)
     fun stop()
+
+    /**
+     * Producers that drain asynchronously may override this overload. Call releaseEncoder
+     * exactly once, only after the last writer has stopped using the input surface.
+     */
+    fun stop(releaseEncoder: Runnable) {
+        try {
+            stop()
+        } finally {
+            releaseEncoder.run()
+        }
+    }
+
     fun handleInput(event: SurfaceInputEvent) {}
     fun handleCommand(command: String, payload: Map<String, String>): Map<String, Any>? = null
 }
