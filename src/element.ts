@@ -1,11 +1,14 @@
 import type { SendSurfaceCommandResult, SurfaceTelemetry } from './definitions';
 import { NativeSurfaceClient } from './surface-client';
 
+const SafeHTMLElement: typeof HTMLElement =
+  typeof HTMLElement !== 'undefined' ? HTMLElement : (class {} as unknown as typeof HTMLElement);
+
 /**
  * Zero-framework Custom Element: `<native-surface producer="demo-metal" fps="60" alpha></native-surface>`
  * Participates in normal DOM flow, scrolling, CSS z-index, border-radius, transforms, and overlays.
  */
-export class NativeSurfaceElement extends HTMLElement {
+export class NativeSurfaceElement extends SafeHTMLElement {
   private canvas: HTMLCanvasElement;
   private client: NativeSurfaceClient | null = null;
 

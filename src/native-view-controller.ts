@@ -25,6 +25,7 @@ export class NativeViewController {
   private rafPending = false;
   private mounted = false;
   private visible = true;
+  private resolvedPlacement: NativeViewPlacement | null = null;
 
   constructor(element: HTMLElement, options: NativeViewBindingOptions) {
     this.element = element;
@@ -33,24 +34,40 @@ export class NativeViewController {
   }
 
   public async mount(): Promise<NativeViewPlacement> {
-    if (this.mounted) return this.options.placement ?? 'same-layer';
+    if (this.mounted) return this.resolvedPlacement ?? this.options.placement ?? 'same-layer';
     this.mounted = true;
 
     if (!Capacitor.isNativePlatform()) {
-      return this.options.placement ?? 'same-layer';
+      this.resolvedPlacement = this.options.placement ?? 'same-layer';
+      return this.resolvedPlacement;
     }
 
     const rect = this.readRect(this.element);
     const scrollContainerRect = this.options.scrollContainer ? this.readRect(this.options.scrollContainer) : undefined;
 
-    const result = await NativeSurface.mountNativeView({
-      surfaceId: this.surfaceId,
-      viewType: this.options.viewType,
-      rect,
-      scrollContainerRect,
-      placement: this.options.placement ?? 'same-layer',
-      options: this.options.options,
-    });
+    let result: { resolvedPlacement: NativeViewPlacement };
+    try {
+      result = await NativeSurface.mountNativeView({
+        surfaceId: this.surfaceId,
+        viewType: this.options.viewType,
+        rect,
+        scrollContainerRect,
+        placement: this.options.placement ?? 'same-layer',
+        options: this.options.options,
+      });
+    } catch (error) {
+      this.mounted = false;
+      this.resolvedPlacement = null;
+      throw error;
+    }
+
+    if (!this.mounted) {
+      // Unmounted while mountNativeView was in flight; clean up native view and skip attaching listeners.
+      await NativeSurface.unmountNativeView({ surfaceId: this.surfaceId }).catch(() => undefined);
+      return result.resolvedPlacement;
+    }
+
+    this.resolvedPlacement = result.resolvedPlacement;
 
     const scheduleSync = () => {
       if (this.rafPending || !this.mounted) return;
@@ -102,6 +119,7 @@ export class NativeViewController {
   public async unmount(): Promise<void> {
     if (!this.mounted) return;
     this.mounted = false;
+    this.resolvedPlacement = null;
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
     if (this.scrollTarget && this.onScrollBound) {
