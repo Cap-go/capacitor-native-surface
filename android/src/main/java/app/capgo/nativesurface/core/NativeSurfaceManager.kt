@@ -34,7 +34,13 @@ class NativeSurfaceSession(
 
     fun stop() {
         if (stopping.compareAndSet(false, true)) {
-            producer.stop(Runnable { encoder.stop() })
+            val released = AtomicBoolean(false)
+            val releaseOnce = Runnable {
+                if (released.compareAndSet(false, true)) {
+                    encoder.stop()
+                }
+            }
+            producer.stop(releaseOnce)
         }
     }
 
