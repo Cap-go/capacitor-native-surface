@@ -51,6 +51,71 @@ defineNativeSurfaceElement();
 
 ## Plugin Author API
 
+### Apps never install Native Surface
+
+Plugins that render through Native Surface list it in their own `dependencies`. The app does not install,
+configure, or register it. Wire it like this:
+
+1. Mark the Native Surface lines in your `Package.swift` with `// native-surface (configured by sync hook)`:
+
+   ```swift
+   .package(url: "https://github.com/Cap-go/capacitor-native-surface.git", from: "9.0.0"), // native-surface (configured by sync hook)
+   .product(name: "CapgoCapacitorNativeSurface", package: "capacitor-native-surface"), // native-surface (configured by sync hook)
+   ```
+
+2. Add a hook script and run it from `capacitor:sync:before`, `capacitor:sync:after`, `capacitor:update:before`, and `capacitor:update:after` (`node scripts/native-surface-hook.cjs before` or `after`):
+
+   ```js
+   require('@capgo/capacitor-native-surface/scripts/capacitor-hook.cjs').runCli({
+     pluginRoot: require('node:path').resolve(__dirname, '..'),
+     pluginName: 'CameraPreview',
+     configKey: 'CameraPreview', // turned on by plugins.CameraPreview.nativeSurface: true
+     // always: true,            // for libraries that always need Native Surface
+   });
+   ```
+
+   On iOS the hook points those lines at the installed package, or comments them out. On Android it adds the
+   `:capgo-capacitor-native-surface` module to the app's `capacitor.settings.gradle`.
+
+3. On Android, compile the Native Surface code only when that module exists. A runtime check is not enough,
+   because the classes must be absent at compile time when the option is off:
+
+   ```groovy
+   def nativeSurface = findProject(':capgo-capacitor-native-surface')
+   android {
+       sourceSets {
+           main {
+               java.srcDirs += nativeSurface != null ? 'src/surface/java' : 'src/withoutSurface/java'
+           }
+       }
+   }
+   dependencies {
+       if (nativeSurface != null) {
+           implementation nativeSurface
+       }
+   }
+   ```
+
+   Put the code that uses Native Surface in `src/surface`, and a no-op version of the same class in `src/withoutSurface`.
+
+4. Register the bridge from your plugin's `load()`. On iOS, accept both module names (SwiftPM and CocoaPods):
+
+   ```swift
+   #if canImport(CapacitorNativeSurfacePlugin)
+   import CapacitorNativeSurfacePlugin
+   #elseif canImport(CapgoCapacitorNativeSurface)
+   import CapgoCapacitorNativeSurface
+   #endif
+
+   override public func load() {
+       #if canImport(CapacitorNativeSurfacePlugin) || canImport(CapgoCapacitorNativeSurface)
+       CapacitorNativeSurfacePlugin.ensureRegistered(on: bridge)
+       #endif
+   }
+   ```
+
+   On Android, call `CapacitorNativeSurfacePlugin.ensureRegistered(bridge)` from code in `src/surface`.
+
 Other Capacitor plugins can depend on `@capgo/capacitor-native-surface` to stream GPU or native view content straight into a DOM `<canvas>`:
 
 ### Swift (SwiftPM & CocoaPods)
@@ -502,7 +567,9 @@ Event emitted by interactive Mode B or `native-view-canvas` native views.
 
 Construct a type with a set of properties K of type T
 
-<code>{ [P in K]: T; }</code>
+<code>{
+ [P in K]: T;
+ }</code>
 
 
 #### NativeViewPlacement
