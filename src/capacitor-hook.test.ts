@@ -90,6 +90,7 @@ describe('run', () => {
     const plugin = join(scope, 'camera-preview');
     mkdirSync(plugin);
     writeFileSync(join(plugin, 'Package.swift'), swift);
+    writeFileSync(join(plugin, 'package.json'), '{"name":"@capgo/camera-preview"}');
     mkdirSync(join(app, 'android'));
     writeFileSync(join(app, 'android', 'capacitor.settings.gradle'), "include ':capacitor-android'\n");
     return { app, plugin, scope };
@@ -151,5 +152,45 @@ describe('configureNativeSurfacePackageSwift', () => {
     const moved = hook.configureNativeSurfacePackageSwift(once, '../other/capacitor-ios');
     expect(moved).toContain('path: "../other/capacitor-ios"');
     expect(moved).not.toContain('"capacitor-ios-ios"');
+  });
+});
+
+describe('review fixes', () => {
+  it('names products after the directory SwiftPM derives the identity from', () => {
+    const out = hook.configurePackageSwift(swift, true, '../../work/Native-Surface');
+    expect(out).toContain('.product(name: "CapgoNativeSurfaceCore", package: "native-surface"),');
+  });
+
+  it('escapes quotes in the Gradle path', () => {
+    const out = hook.configureSettingsGradle('', '/app/android', "/work/Sam's-surface");
+    expect(out).toContain("new File('../../work/Sam\\'s-surface/android')");
+  });
+
+  it('resolves paths from the CLI symlink when the SPM symlink option is on', () => {
+    const app = realpathSync(mkdtempSync(join(tmpdir(), 'ns-hook-')));
+    const scope = join(app, 'node_modules', '@capgo');
+    mkdirSync(join(scope, 'capacitor-native-surface'), { recursive: true });
+    writeFileSync(
+      join(scope, 'capacitor-native-surface', 'package.json'),
+      '{"name":"@capgo/capacitor-native-surface"}',
+    );
+    writeFileSync(join(scope, 'capacitor-native-surface', 'Package.swift'), '');
+    const plugin = join(scope, 'camera-preview');
+    mkdirSync(plugin);
+    writeFileSync(join(plugin, 'Package.swift'), swift);
+    writeFileSync(join(plugin, 'package.json'), '{"name":"@capgo/camera-preview"}');
+    hook.run(
+      { pluginRoot: plugin, pluginName: 'Lib', always: true, phase: 'before' },
+      {
+        CAPACITOR_ROOT_DIR: app,
+        CAPACITOR_PLATFORM_NAME: 'ios',
+        CAPACITOR_CONFIG: JSON.stringify({
+          experimental: { ios: { spm: { packageOptions: { '@capgo/camera-preview': { symlink: true } } } } },
+        }),
+      },
+    );
+    expect(readFileSync(join(plugin, 'Package.swift'), 'utf8')).toContain(
+      '.package(path: "../../../../../node_modules/@capgo/capacitor-native-surface"),',
+    );
   });
 });

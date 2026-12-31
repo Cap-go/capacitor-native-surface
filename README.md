@@ -75,10 +75,46 @@ configure, or register it. Wire it like this:
    ```
 
    On iOS the hook points those lines at the installed package, or comments them out. On Android it adds the
-   `:capgo-capacitor-native-surface` module to the app, so `findProject(':capgo-capacitor-native-surface')` finds it.
+   `:capgo-capacitor-native-surface` module to the app's `capacitor.settings.gradle`.
 
-3. Register the bridge from your plugin's `load()`: `CapacitorNativeSurfacePlugin.ensureRegistered(on: bridge)` on iOS
-   (inside `#if canImport(CapacitorNativeSurfacePlugin)`), `CapacitorNativeSurfacePlugin.ensureRegistered(bridge)` on Android.
+3. On Android, compile the Native Surface code only when that module exists. A runtime check is not enough,
+   because the classes must be absent at compile time when the option is off:
+
+   ```groovy
+   def nativeSurface = findProject(':capgo-capacitor-native-surface')
+   android {
+       sourceSets {
+           main {
+               java.srcDirs += nativeSurface != null ? 'src/surface/java' : 'src/withoutSurface/java'
+           }
+       }
+   }
+   dependencies {
+       if (nativeSurface != null) {
+           implementation nativeSurface
+       }
+   }
+   ```
+
+   Put the code that uses Native Surface in `src/surface`, and a no-op version of the same class in `src/withoutSurface`.
+
+4. Register the bridge from your plugin's `load()`. On iOS, accept both module names (SwiftPM and CocoaPods):
+
+   ```swift
+   #if canImport(CapacitorNativeSurfacePlugin)
+   import CapacitorNativeSurfacePlugin
+   #elseif canImport(CapgoCapacitorNativeSurface)
+   import CapgoCapacitorNativeSurface
+   #endif
+
+   override public func load() {
+       #if canImport(CapacitorNativeSurfacePlugin) || canImport(CapgoCapacitorNativeSurface)
+       CapacitorNativeSurfacePlugin.ensureRegistered(on: bridge)
+       #endif
+   }
+   ```
+
+   On Android, call `CapacitorNativeSurfacePlugin.ensureRegistered(bridge)` from code in `src/surface`.
 
 Other Capacitor plugins can depend on `@capgo/capacitor-native-surface` to stream GPU or native view content straight into a DOM `<canvas>`:
 
@@ -531,7 +567,9 @@ Event emitted by interactive Mode B or `native-view-canvas` native views.
 
 Construct a type with a set of properties K of type T
 
-<code>{ [P in K]: T; }</code>
+<code>{
+ [P in K]: T;
+ }</code>
 
 
 #### NativeViewPlacement

@@ -41,6 +41,27 @@ function toSwiftPath(fromDir, target) {
   return path.relative(fromDir, target).split(path.sep).join('/');
 }
 
+/**
+ * Directory SwiftPM resolves the plugin's relative paths from. With the CLI's SPM `symlink` option the
+ * app reaches the plugin through `CapApp-SPM/symlinks/<Name>`, and SwiftPM does not follow that link.
+ */
+function swiftBaseDir(pluginRoot, config, env) {
+  const id = JSON.parse(fs.readFileSync(path.join(pluginRoot, 'package.json'), 'utf8')).name;
+  if (!config.experimental?.ios?.spm?.packageOptions?.[id]?.symlink) return pluginRoot;
+  const rootDir = fs.realpathSync(env.CAPACITOR_ROOT_DIR || process.cwd());
+  return path.resolve(rootDir, config.ios?.path || 'ios', 'App', 'CapApp-SPM', 'symlinks', capacitorPluginName(id));
+}
+
+/** The Capacitor CLI's plugin name for an npm package id (its `fixName`). */
+function capacitorPluginName(id) {
+  const name = id
+    .replace(/\//g, '_')
+    .replace(/-/g, '_')
+    .replace(/@/g, '')
+    .replace(/_\w/g, (m) => m[1].toUpperCase());
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
 function resolveNativeSurfaceRoot(pluginRoot) {
   const pkg = require.resolve('@capgo/capacitor-native-surface/package.json', { paths: [pluginRoot] });
   return fs.realpathSync(path.dirname(pkg));
@@ -55,8 +76,13 @@ function configurePackageSwift(content, enabled, nativeSurfaceRoot) {
     const indent = line.match(/^\s*/)[0];
     let body = line.slice(indent.length).replace(/^\/\/\s?/, '');
     body = body.slice(0, body.indexOf(MARKER)).trim().replace(/,$/, '');
+    const surfacePath = nativeSurfaceRoot ?? '../capacitor-native-surface';
     if (body.startsWith('.package(')) {
-      body = `.package(path: ${JSON.stringify(nativeSurfaceRoot ?? '../capacitor-native-surface')})`;
+      body = `.package(path: ${JSON.stringify(surfacePath)})`;
+    } else {
+      // SwiftPM names a path dependency after its last directory, so the products must use that name.
+      const identity = path.posix.basename(surfacePath).toLowerCase();
+      body = body.replace(/(package:\s*)"[^"]*"/, `$1${JSON.stringify(identity)}`);
     }
     return `${indent}${enabled ? '' : '// '}${body}, ${MARKER}`;
   });
@@ -80,7 +106,11 @@ function configureNativeSurfacePackageSwift(content, capacitorPackagePath) {
 /** Adds the Native Surface module to capacitor.settings.gradle. Returns the new content. */
 function configureSettingsGradle(content, settingsDir, nativeSurfaceRoot) {
   if (content.includes(`'${GRADLE_PROJECT}'`)) return content;
-  const relative = path.relative(settingsDir, path.join(nativeSurfaceRoot, 'android')).split(path.sep).join('/');
+  const relative = path
+    .relative(settingsDir, path.join(nativeSurfaceRoot, 'android'))
+    .split(path.sep)
+    .join('/')
+    .replace(/[\\']/g, '\\$&');
   return `${content.replace(/\s*$/, '\n')}
 // Added by @capgo/capacitor-native-surface for plugins that render through it
 include '${GRADLE_PROJECT}'
@@ -112,7 +142,7 @@ function run(options, env = process.env) {
     const updated = configurePackageSwift(
       current,
       enabled,
-      nativeSurfaceRoot && toSwiftPath(pluginRoot, nativeSurfaceRoot),
+      nativeSurfaceRoot && toSwiftPath(swiftBaseDir(pluginRoot, config, env), nativeSurfaceRoot),
     );
     if (updated !== current) fs.writeFileSync(file, updated);
     if (enabled) {
