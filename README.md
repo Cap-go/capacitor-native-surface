@@ -1,5 +1,44 @@
 # @capgo/capacitor-native-surface
 
+<!-- native-surface-hero -->
+<p align="center"><b>Put native GPU rendering inside a normal HTML <code>&lt;canvas&gt;</code>. Metal, camera, maps, video, 3D, and native views, at up to 120 FPS, inside your Capacitor app.</b></p>
+
+<p align="center"><img src="https://raw.githubusercontent.com/Cap-go/capacitor-native-surface/main/assets/hero.png" alt="Six Native Surface libraries rendering into transparent canvases" width="720" /></p>
+<p align="center"><sub>Captured from the plugin's browser preview, drawn over a striped HTML background to show the transparency. On iOS and Android the same API renders natively.</sub></p>
+
+Web UIs are fast to build, but native code renders faster. Until now you had to choose: draw it in JavaScript and drop frames, or put a native view on top of the WebView and lose scrolling, CSS, and layering. **Native Surface removes that choice.** Your native code renders on the GPU, the frames are hardware encoded and streamed over a local socket, and they appear inside a `<canvas>` you place with HTML and style with CSS.
+
+## Why it's special
+
+- **It is just a `<canvas>`.** Rounded corners, `z-index`, CSS transforms, scrolling, and HTML modals on top all work, because the native frames land in a normal DOM element. No native view floating over your WebView, no transparent-WebView hacks.
+- **Real transparency.** Frames carry an alpha channel, so content floats over your own HTML, gradients, and photos.
+- **Touch goes back to native.** Drag, tap, and pinch on the canvas are sent to the native renderer in real time.
+- **Runs in the browser too.** The same API has a WebGL / Canvas2D preview, so you can build and test the UI on desktop before opening Xcode or Android Studio.
+- **Built for speed.** Zero-copy GPU textures, hardware H.264 (VideoToolbox / MediaCodec), WebCodecs decoding in a worker, and WebGL compositing.
+- **A foundation for other plugins.** Plugin authors implement one producer in Swift or Kotlin and get a canvas element for free. Shader, 3D, charts, popup, and Lottie are all built on it.
+- **Mode B for SDKs that must stay native.** AdMob and DRM video can be mounted as real native views in the same layer as the page, with no private Apple APIs.
+
+## Try it in 30 seconds
+
+```bash
+npm install @capgo/capacitor-native-surface
+npx cap sync
+```
+
+```ts
+import { defineNativeSurfaceElement } from '@capgo/capacitor-native-surface';
+defineNativeSurfaceElement();
+```
+
+```html
+<native-surface producer="demo-metal" fps="60" alpha></native-surface>
+```
+
+[Documentation](https://capgo.app/docs/plugins/native-surface/) · [All Native Surface libraries](https://capgo.app/libraries/) · [Demo app with every library](https://github.com/Cap-go/capacitor-native-surface/tree/main/example-app)
+
+<p align="center"><sub>Part of the <b>Native Surface</b> family: <a href="https://github.com/Cap-go/capacitor-native-surface">surface</a> · <a href="https://github.com/Cap-go/capacitor-native-shader">shader</a> · <a href="https://github.com/Cap-go/capacitor-native-3d">3d</a> · <a href="https://github.com/Cap-go/capacitor-native-charts">charts</a> · <a href="https://github.com/Cap-go/capacitor-native-popup">popup</a> · <a href="https://github.com/Cap-go/capacitor-native-lottie">lottie</a> · <a href="https://capgo.app/libraries/">all libraries</a></sub></p>
+<!-- /native-surface-hero -->
+
 <a href="https://capgo.app/?ref=plugin_native_surface"><img src="https://capgo.app/readme-banner.svg?repo=Cap-go/capacitor-native-surface" alt="Capgo - Build Capacitor apps with AI, ship updates instantly" /></a>
 
 <div align="center">
@@ -502,7 +541,9 @@ Event emitted by interactive Mode B or `native-view-canvas` native views.
 
 Construct a type with a set of properties K of type T
 
-<code>{ [P in K]: T; }</code>
+<code>{
+ [P in K]: T;
+ }</code>
 
 
 #### NativeViewPlacement
