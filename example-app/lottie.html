@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="viewport-fit=cover, width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="msapplication-tap-highlight" content="no" />
+    <title>@capgo/capacitor-native-lottie</title>
+    <link rel="stylesheet" href="./src/plugins/lottie/style.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="header">
+        <div>
+          <h1>@capgo/capacitor-native-lottie</h1>
+          <p class="lead">
+            Native 60–120 FPS vector, Lottie JSON keyframe, and particle GPU animations in DOM
+            <code>&lt;canvas&gt;</code> with stacked RGB+Alpha transparency.
+          </p>
+        </div>
+        <button id="get-version" class="btn-secondary">Plugin Version</button>
+      </header>
+
+      <section class="stage-card">
+        <div class="stage-backdrop" id="stage-backdrop">
+          <div class="backdrop-copy">
+            <span class="backdrop-badge">HTML LAYER BEHIND CANVAS</span>
+            <p>Stacked RGB+Alpha composites natively over patterned DOM content. Tap to burst or drag horizontally to scrub.</p>
+          </div>
+          <native-lottie-canvas id="lottie-element" preset="confetti-burst" alpha></native-lottie-canvas>
+        </div>
+        <div class="telemetry-bar" id="telemetry-bar">Waiting for frames…</div>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <h2>Built-in Procedural Presets</h2>
+          <label class="toggle-chip">
+            <input id="alpha-toggle" type="checkbox" checked />
+            <span>Alpha transparency</span>
+          </label>
+        </div>
+        <div class="preset-grid" id="preset-grid">
+          <button class="preset-btn active" data-preset="confetti-burst">Confetti Burst</button>
+          <button class="preset-btn" data-preset="pulse-loader">Pulse Loader</button>
+          <button class="preset-btn" data-preset="success-check">Success Check</button>
+          <button class="preset-btn" data-preset="orbital-rings">Orbital Rings</button>
+          <button class="preset-btn" data-preset="waveform-eq">Waveform EQ</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Playback Controls</h2>
+        <div class="actions">
+          <button id="btn-play">Play</button>
+          <button id="btn-pause" class="btn-secondary">Pause</button>
+          <button id="btn-burst" class="btn-secondary">Trigger Burst</button>
+          <label class="toggle-chip">
+            <input id="loop-toggle" type="checkbox" checked />
+            <span>Loop</span>
+          </label>
+        </div>
+
+        <div class="sliders">
+          <label class="slider-row" for="seek-slider">
+            <span>Seek progress: <strong id="seek-value">0.00</strong></span>
+            <input id="seek-slider" type="range" min="0" max="1" step="0.01" value="0" />
+          </label>
+          <label class="slider-row" for="speed-slider">
+            <span>Speed: <strong id="speed-value">1.00x</strong></span>
+            <input id="speed-slider" type="range" min="-2" max="3" step="0.1" value="1" />
+          </label>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <h2>Custom Lottie JSON Keyframe Tester</h2>
+          <div class="mini-actions">
+            <button id="sample-star" class="btn-ghost">Sample: Spinning Star</button>
+            <button id="sample-badge" class="btn-ghost">Sample: Morphing Badge</button>
+          </div>
+        </div>
+        <textarea id="lottie-json-input" rows="7" spellcheck="false"></textarea>
+        <div class="actions">
+          <button id="load-json">Load Lottie JSON</button>
+          <button id="clear-json" class="btn-secondary">Back to Preset</button>
+        </div>
+      </section>
+
+      <pre id="plugin-output">Ready — tap any preset or interact with the canvas.</pre>
+    </main>
+    <script type="module" src="./src/plugins/lottie/main.js"></script>
+  </body>
+</html>

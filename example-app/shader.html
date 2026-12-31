@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="viewport-fit=cover, width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="msapplication-tap-highlight" content="no" />
+    <title>@capgo/capacitor-native-shader</title>
+    <link rel="stylesheet" href="./src/plugins/shader/style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <h1>@capgo/capacitor-native-shader</h1>
+        <p class="sub" id="subtitle">Capacitor 9 · Native GPU Fragment Shaders &amp; Liquid Glass</p>
+      </div>
+      <button id="btn-modal" class="pill">Open HTML Modal</button>
+    </header>
+
+    <main class="feed">
+      <section class="hud" id="hud">
+        <div class="stat"><span class="label">FPS</span><strong id="m-fps">--</strong></div>
+        <div class="stat"><span class="label">Native Enc</span><strong id="m-enc">-- ms</strong></div>
+        <div class="stat"><span class="label">Web Decode</span><strong id="m-dec">-- ms</strong></div>
+        <div class="stat"><span class="label">Bitrate</span><strong id="m-bps">-- Mbps</strong></div>
+        <div class="stat"><span class="label">Preset</span><strong id="m-preset">liquid-glass</strong></div>
+        <div class="stat"><span class="label">Pipeline</span><strong id="m-mode">init</strong></div>
+      </section>
+
+      <section class="controls" id="preset-buttons">
+        <button data-preset="liquid-glass" class="active">Liquid Glass</button>
+        <button data-preset="metallic-orb">Metallic Orb</button>
+        <button data-preset="aurora-fluid">Aurora Fluid</button>
+        <button data-preset="plasma-mesh">Plasma Mesh</button>
+        <button data-preset="frosted-refraction">Frosted Refraction</button>
+      </section>
+
+      <section class="controls">
+        <button id="btn-alpha" class="active">Stacked Alpha: ON</button>
+        <button id="btn-compile">Compile Custom Shader</button>
+        <button id="btn-version">Plugin Version</button>
+      </section>
+
+      <section class="stage-wrap">
+        <div class="backdrop-pattern">
+          <span>STRIPED HTML BACKDROP · TOUCH &amp; DRAG THE SHADER</span>
+          <span>STACKED RGB+ALPHA TRANSPARENCY LAYER</span>
+        </div>
+        <div class="surface-frame">
+          <canvas id="shader-canvas"></canvas>
+          <div class="dom-badge">Live DOM Badge Above GPU Canvas</div>
+        </div>
+      </section>
+
+      <section class="card sliders">
+        <h2>Live Shader Uniforms</h2>
+        <div class="slider-row">
+          <label for="slider-speed">Speed <span id="val-speed">1.00x</span></label>
+          <input id="slider-speed" type="range" min="0.1" max="3.0" step="0.05" value="1.0" />
+        </div>
+        <div class="slider-row">
+          <label for="slider-intensity">Intensity <span id="val-intensity">1.00</span></label>
+          <input id="slider-intensity" type="range" min="0.2" max="2.0" step="0.05" value="1.0" />
+        </div>
+        <div class="slider-row">
+          <label for="input-tint">Tint Hex</label>
+          <div class="tint-row">
+            <input id="input-tint" type="color" value="#38bdf8" />
+            <button id="btn-tint-apply">Apply Tint</button>
+            <button id="btn-tint-clear">Reset Tint</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Status Output</h2>
+        <pre id="plugin-output">Ready. Drag or tap the shader canvas to trigger interactive ripples.</pre>
+      </section>
+    </main>
+
+    <dialog id="modal-backdrop" class="modal-backdrop" aria-labelledby="modal-title">
+      <div class="modal-card">
+        <h3 id="modal-title">HTML Modal Over GPU Canvas</h3>
+        <p>
+          Because <code>@capgo/capacitor-native-shader</code> renders inside a standard DOM
+          <code>&lt;canvas&gt;</code>, native modals, blur backdrops, and scrolling work cleanly on top.
+        </p>
+        <button id="btn-close-modal" class="pill">Close Modal</button>
+      </div>
+    </dialog>
+
+    <script type="module" src="./src/plugins/shader/main.js"></script>
+  </body>
+</html>

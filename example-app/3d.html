@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="viewport-fit=cover, width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="msapplication-tap-highlight" content="no" />
+    <title>@capgo/capacitor-native-3d</title>
+    <link rel="stylesheet" href="./src/plugins/3d/style.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="header">
+        <div>
+          <h1>@capgo/capacitor-native-3d</h1>
+          <p class="lead">Native SceneKit/Metal &amp; Android 3D PBR viewer inside a DOM &lt;canvas&gt;.</p>
+        </div>
+        <span id="telemetry-pill" class="pill">Starting…</span>
+      </header>
+
+      <section class="stage-card">
+        <div class="stage-backdrop" aria-hidden="true">
+          <div class="backdrop-badge">HTML LAYER BEHIND 3D MODEL</div>
+          <div class="backdrop-grid"></div>
+        </div>
+
+        <native-3d-canvas
+          id="viewer"
+          model="metallic-torus"
+          metalness="0.85"
+          roughness="0.18"
+          color="#38bdf8"
+          alpha
+        ></native-3d-canvas>
+
+        <div class="stage-overlay-bar">
+          <span class="hint">Drag to orbit · Pinch / scroll to zoom</span>
+          <button id="open-modal-btn" class="ghost-btn" type="button">HTML Modal Overlay</button>
+        </div>
+
+        <div id="html-modal" class="modal-backdrop" hidden>
+          <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <h2 id="modal-title">True DOM Stacking</h2>
+            <p>
+              This HTML modal floats directly over the live 60 FPS native 3D canvas with CSS
+              <code>backdrop-filter</code>, rounded corners, and zero native-view z-index hacks.
+            </p>
+            <button id="close-modal-btn" type="button">Close Modal</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="controls-card">
+        <div class="control-group">
+          <label>Built-in PBR Model</label>
+          <div id="model-buttons" class="model-grid">
+            <button class="model-btn active" data-model="metallic-torus" type="button">Metallic Torus</button>
+            <button class="model-btn" data-model="crystal-icosahedron" type="button">Crystal Icosahedron</button>
+            <button class="model-btn" data-model="product-box" type="button">Product Box</button>
+            <button class="model-btn" data-model="planetary-sphere" type="button">Planetary Sphere</button>
+          </div>
+        </div>
+
+        <div class="sliders-row">
+          <div class="control-group">
+            <div class="slider-header">
+              <label for="metalness-slider">Metalness</label>
+              <span id="metalness-val">0.85</span>
+            </div>
+            <input id="metalness-slider" type="range" min="0" max="1" step="0.01" value="0.85" />
+          </div>
+
+          <div class="control-group">
+            <div class="slider-header">
+              <label for="roughness-slider">Roughness</label>
+              <span id="roughness-val">0.18</span>
+            </div>
+            <input id="roughness-slider" type="range" min="0.05" max="1" step="0.01" value="0.18" />
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label>Material Color</label>
+          <div id="color-swatches" class="swatch-row">
+            <button class="swatch active" data-color="#38bdf8" style="background: #38bdf8" type="button" aria-label="Sky"></button>
+            <button class="swatch" data-color="#a855f7" style="background: #a855f7" type="button" aria-label="Violet"></button>
+            <button class="swatch" data-color="#f59e0b" style="background: #f59e0b" type="button" aria-label="Gold"></button>
+            <button class="swatch" data-color="#10b981" style="background: #10b981" type="button" aria-label="Emerald"></button>
+            <button class="swatch" data-color="#fb7185" style="background: #fb7185" type="button" aria-label="Rose"></button>
+            <button class="swatch" data-color="#e2e8f0" style="background: #e2e8f0" type="button" aria-label="Chrome"></button>
+          </div>
+        </div>
+
+        <div class="toggles-row">
+          <label class="toggle">
+            <input id="alpha-toggle" type="checkbox" checked />
+            <span>Transparent Background (Stacked Alpha)</span>
+          </label>
+          <label class="toggle">
+            <input id="autorotate-toggle" type="checkbox" checked />
+            <span>Auto-Rotate</span>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button id="reset-camera-btn" class="secondary-btn" type="button">Reset Camera</button>
+          <button id="list-models-btn" class="secondary-btn" type="button">List Models</button>
+          <button id="get-version-btn" class="secondary-btn" type="button">Get Version</button>
+        </div>
+
+        <pre id="plugin-output">Ready — drag the 3D object to orbit or tweak PBR sliders above.</pre>
+      </section>
+    </main>
+    <script type="module" src="./src/plugins/3d/main.js"></script>
+  </body>
+</html>

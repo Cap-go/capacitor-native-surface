@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { NativeSurface, NativeSurfaceClient, NativeViewController, type SurfaceTelemetry } from '@capgo/capacitor-native-surface';
 
 import { showStack, stopLab } from './lab';
+import { onLeave } from './nav';
 
 const canvas = document.getElementById('gpu-canvas') as HTMLCanvasElement;
 const surfaceFrame = document.getElementById('surface-frame') as HTMLDivElement;
@@ -246,3 +247,5 @@ async function switchTab(toLab: boolean) {
 }
 openLab.onclick = () => void switchTab(true);
 original.onclick = () => void switchTab(false);
+
+onLeave(() => Promise.all([client?.stop(), mapController?.stop(), modeBController?.unmount(), stopLab()]));

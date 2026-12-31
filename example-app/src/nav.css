@@ -1,0 +1,31 @@
+body {
+  padding-top: calc(60px + env(safe-area-inset-top)) !important;
+}
+
+body > .topbar {
+  position: static;
+  box-shadow: none;
+}
+
+.demo-nav {
+  position: fixed;
+  z-index: 1000;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  padding: calc(6px + env(safe-area-inset-top)) 12px 6px;
+  background: #070b14;
+  border-bottom: 1px solid #1e293b;
+}
+
+.demo-nav a {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: #1e293b;
+  color: #f8fafc;
+  font: 600 15px -apple-system, system-ui, sans-serif;
+  text-decoration: none;
+}

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>@capgo/capacitor-native-surface</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <h1>@capgo/capacitor-native-surface</h1>
+        <p class="sub">Capacitor 9 · Native encoder → WebCodecs → WebGL2</p>
+      </div>
+      <button id="btn-modal" class="pill">Open HTML Modal</button>
+    </header>
+
+    <nav class="tabs controls">
+      <button id="original" class="active">Demos</button>
+      <button id="open-lab">Multi-Layer Stack &amp; Limit Lab</button>
+    </nav>
+    <main class="feed" id="lab" hidden>
+      <div class="controls">
+        <button id="show-stack">Show six layers</button>
+        <select id="base" aria-label="Layer 1"><option value="demo-metal">metal-orb</option><option value="demo-nearby-map">native-map · iOS</option></select>
+      </div>
+      <div id="stack" hidden></div>
+      <template id="showcase-template">
+        <canvas aria-label="L1 Native"></canvas><b>L1 Native</b>
+        <article><strong>L2 HTML</strong><button id="count">Tap here</button><p>Scroll this card ↕</p><p>Drag the glowing orb across the card. Tilt it with the blue pill.</p></article>
+        <canvas aria-label="L3 Native"></canvas><b>L3 Native · drag</b>
+        <button id="angle" class="pill">L4 HTML · tilt</button>
+        <canvas aria-label="L5 Native"></canvas><b>L5 Native</b>
+        <button id="front">L6 HTML · modal ↗</button>
+      </template>
+      <div id="limit" role="status"></div>
+      <section id="metrics" class="hud">
+        <div class="stat"><span class="label">Active native</span><strong>0</strong></div>
+        <div class="stat"><span class="label">Layers</span><strong>0</strong></div>
+        <div class="stat"><span class="label">Total FPS</span><strong>0</strong></div>
+        <div class="stat"><span class="label">Min FPS</span><strong>0</strong></div>
+        <div class="stat"><span class="label">Drops</span><strong>0</strong></div>
+        <div class="stat"><span class="label">Decode ms</span><strong>0</strong></div>
+        <div class="stat"><span class="label">WebGL2 / 2D</span><strong>0 / 0</strong></div>
+      </section>
+      <div class="controls">
+        <select id="source" aria-label="Producer"><option value="demo-metal">metal-orb</option><option>native-view-canvas</option><option>mixed</option></select>
+        <select id="size" aria-label="Resolution"><option>240x160</option><option>360x240</option><option>480x320</option></select>
+        <select id="rate" aria-label="FPS"><option value="60">60 FPS</option><option value="30">30 FPS</option></select>
+      </div>
+      <div class="controls">
+        <button data-add="1">+1 Layer Pair (Native+HTML)</button>
+        <button data-add="2">+2</button><button data-add="4">+4</button>
+        <button class="pill" id="ramp">Auto-Ramp to Limit</button><button id="stop-all">Stop All</button>
+      </div>
+      <small>Adding pairs replaces the showcase. Tap an HTML tag to tilt its canvas. Ramp adds one pair every 2s up to 20. Stop to change settings.</small>
+      <div class="results">
+        <table><thead><tr><th>Layers</th><th>Avg FPS</th><th>Min FPS</th><th>Dec ms</th><th>Drops</th><th>GL / 2D</th><th>Status</th></tr></thead><tbody id="samples"></tbody></table>
+      </div>
+    </main>
+    <main class="feed" id="demos">
+      <section class="hud" id="hud">
+        <div class="stat"><span class="label">FPS</span><strong id="m-fps">--</strong></div>
+        <div class="stat"><span class="label">Native Enc</span><strong id="m-enc">-- ms</strong></div>
+        <div class="stat"><span class="label">Web Decode</span><strong id="m-dec">-- ms</strong></div>
+        <div class="stat"><span class="label">Bitrate</span><strong id="m-bps">-- Mbps</strong></div>
+        <div class="stat"><span class="label">Dropped</span><strong id="m-drop">0</strong></div>
+        <div class="stat"><span class="label">Pipeline</span><strong id="m-mode">init</strong></div>
+      </section>
+
+      <section class="controls">
+        <button id="btn-metal" class="active">Native orb</button>
+        <button id="btn-camera">Native Camera</button>
+        <button id="btn-alpha" class="active">Stacked Alpha: ON</button>
+        <button id="btn-fps">60 FPS</button>
+        <button id="btn-tilt">CSS 3D Tilt: OFF</button>
+      </section>
+
+      <section class="stage-wrap">
+        <div class="backdrop-pattern">
+          <span>DRAG THE ORB</span>
+          <span></span>
+        </div>
+
+        <div id="surface-frame" class="surface-frame">
+          <canvas id="gpu-canvas"></canvas>
+          <div class="dom-badge">HTML above the canvas</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Test the layers</h2>
+        <p>Drag the orb, toggle transparency to reveal the striped HTML background, then try CSS tilt and open the modal while the orb moves.</p>
+      </section>
+
+      <section class="card" id="native-host">
+        <h2>Native view host</h2>
+        <p>Mount the native control and check its position as you scroll.</p>
+        <div id="mode-b-slot" class="mode-b-slot">
+          <button id="glass-tap" aria-label="Tap native glass button" hidden></button>
+          <span>Mount the view to try the native button</span>
+        </div>
+        <div class="controls">
+          <button id="btn-mount-b">Mount Mode B View</button>
+          <span id="mode-b-status" class="status-text">Not mounted</span>
+        </div>
+      </section>
+
+      <section class="card" id="nearby" hidden>
+        <h2>Nearby pins</h2>
+        <p>Explore 5,000 sample pins within 3 km of your location. Drag to pan, pinch to zoom, or tap a cluster to explore its pins.</p>
+        <div id="map-slot" hidden></div>
+        <div class="controls">
+          <button id="btn-map" class="pill" aria-expanded="false" aria-controls="map-slot">Open canvas map</button>
+          <span class="status-text" id="map-status" role="status">MapKit · Canvas</span>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="modal-backdrop" class="modal-backdrop" aria-labelledby="modal-title">
+      <div class="modal-card">
+        <h3 id="modal-title">HTML above the animation</h3>
+        <p>
+          Check whether the animation keeps moving through the translucent backdrop.
+        </p>
+        <button id="btn-close-modal" class="pill">Close Modal</button>
+      </div>
+    </dialog>
+
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
