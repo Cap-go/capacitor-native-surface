@@ -68,7 +68,11 @@ function capacitorPluginName(id) {
 
 /** Compares `major.minor.patch` prefixes; prerelease tags are ignored. */
 function versionAtLeast(version, minimum) {
-  const parse = (v) => String(v).split(/[-+]/)[0].split('.').map((n) => Number.parseInt(n, 10) || 0);
+  const parse = (v) =>
+    String(v)
+      .split(/[-+]/)[0]
+      .split('.')
+      .map((n) => Number.parseInt(n, 10) || 0);
   const a = parse(version);
   const b = parse(minimum);
   for (let i = 0; i < 3; i++) {
@@ -91,7 +95,16 @@ function readInstalledVersion(id, fromDir) {
  * direct install lacks `ensureRegistered`, so the native build would fail far from the cause.
  */
 function assertAppNativeSurface(rootDir) {
-  const version = readInstalledVersion('@capgo/capacitor-native-surface', rootDir);
+  const id = '@capgo/capacitor-native-surface';
+  // Capacitor only builds the plugins the app declares, so a copy another package pulled in is not it.
+  let app;
+  try {
+    app = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
+  } catch {
+    return;
+  }
+  if (!app.dependencies?.[id] && !app.devDependencies?.[id]) return;
+  const version = readInstalledVersion(id, rootDir);
   if (version && !versionAtLeast(version, MIN_NATIVE_SURFACE)) {
     throw new Error(
       `Your app installs @capgo/capacitor-native-surface ${version}, but plugins built on it need ${MIN_NATIVE_SURFACE} or later. ` +

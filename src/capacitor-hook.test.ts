@@ -240,7 +240,17 @@ describe('older installs', () => {
 
   it('rejects an app that installs a Native Surface without ensureRegistered', () => {
     const { app, plugin } = makeApp({ '@capgo/capacitor-native-surface': '9.0.3' });
+    writeFileSync(
+      join(app, 'package.json'),
+      JSON.stringify({ dependencies: { '@capgo/capacitor-native-surface': '9.0.3' } }),
+    );
     expect(() => runIos(app, plugin)).toThrow(/9\.0\.3.*9\.1\.0 or later/);
+  });
+
+  it('ignores an older Native Surface the app does not declare', () => {
+    const { app, plugin } = makeApp({ '@capgo/capacitor-native-surface': '9.0.3' });
+    writeFileSync(join(app, 'package.json'), JSON.stringify({ dependencies: { '@capgo/camera-preview': '1.0.0' } }));
+    expect(() => runIos(app, plugin)).not.toThrow();
   });
 
   it('compares versions numerically', () => {
