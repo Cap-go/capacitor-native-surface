@@ -1,6 +1,6 @@
 {
   "name": "@capgo/capacitor-native-surface",
-  "version": "9.0.3",
+  "version": "9.1.0",
   "description": "Capacitor plugin for ultra-low-latency native GPU-to-Canvas streaming (VideoToolbox/MediaCodec -> WebCodecs/WebGL2) and same-layer native view hosting.",
   "main": "dist/plugin.cjs.js",
   "module": "dist/esm/index.js",
