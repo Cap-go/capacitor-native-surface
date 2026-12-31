@@ -194,3 +194,59 @@ describe('review fixes', () => {
     );
   });
 });
+
+describe('older installs', () => {
+  function makeApp(packages: Record<string, string>) {
+    const app = realpathSync(mkdtempSync(join(tmpdir(), 'ns-hook-')));
+    for (const [id, version] of Object.entries(packages)) {
+      mkdirSync(join(app, 'node_modules', id), { recursive: true });
+      writeFileSync(join(app, 'node_modules', id, 'package.json'), JSON.stringify({ name: id, version }));
+    }
+    const surface = join(app, 'node_modules', '@capgo', 'capacitor-native-surface');
+    mkdirSync(surface, { recursive: true });
+    writeFileSync(
+      join(surface, 'Package.swift'),
+      '.package(url: "https://github.com/ionic-team/capacitor.git", from: "9.0.0")\n.product(name: "Capacitor", package: "capacitor")\n',
+    );
+    if (!packages['@capgo/capacitor-native-surface']) {
+      writeFileSync(join(surface, 'package.json'), '{"name":"@capgo/capacitor-native-surface","version":"9.1.1"}');
+    }
+    const plugin = join(app, 'node_modules', '@capgo', 'camera-preview');
+    mkdirSync(plugin);
+    writeFileSync(join(plugin, 'Package.swift'), swift);
+    writeFileSync(join(plugin, 'package.json'), '{"name":"@capgo/camera-preview"}');
+    return { app, plugin, surface };
+  }
+
+  const runIos = (app: string, plugin: string) =>
+    hook.run(
+      { pluginRoot: plugin, pluginName: 'Lib', always: true, phase: 'before' },
+      { CAPACITOR_ROOT_DIR: app, CAPACITOR_PLATFORM_NAME: 'ios' },
+    );
+
+  it('points Native Surface at the installed @capacitor/ios with a CLI before 9.1.1', () => {
+    const { app, plugin, surface } = makeApp({ '@capacitor/cli': '9.0.0', '@capacitor/ios': '9.0.0' });
+    runIos(app, plugin);
+    expect(readFileSync(join(surface, 'Package.swift'), 'utf8')).toContain(
+      '.package(name: "capacitor-ios", path: "../../@capacitor/ios")',
+    );
+  });
+
+  it('uses the CLI link from 9.1.1 on', () => {
+    const { app, plugin, surface } = makeApp({ '@capacitor/cli': '9.2.2-nightly-20261231', '@capacitor/ios': '9.2.1' });
+    runIos(app, plugin);
+    expect(readFileSync(join(surface, 'Package.swift'), 'utf8')).toContain('CapApp-SPM/symlinks/capacitor-ios"');
+  });
+
+  it('rejects an app that installs a Native Surface without ensureRegistered', () => {
+    const { app, plugin } = makeApp({ '@capgo/capacitor-native-surface': '9.0.3' });
+    expect(() => runIos(app, plugin)).toThrow(/9\.0\.3.*9\.1\.0 or later/);
+  });
+
+  it('compares versions numerically', () => {
+    expect(hook.versionAtLeast('9.1.0', '9.1.0')).toBe(true);
+    expect(hook.versionAtLeast('9.10.0', '9.9.0')).toBe(true);
+    expect(hook.versionAtLeast('9.0.3', '9.1.0')).toBe(false);
+    expect(hook.versionAtLeast('9.1.1-nightly-1', '9.1.1')).toBe(true);
+  });
+});

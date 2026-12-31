@@ -21,6 +21,10 @@ const path = require('node:path');
 
 const MARKER = '// native-surface (configured by sync hook)';
 const GRADLE_PROJECT = ':capgo-capacitor-native-surface';
+/** First release with the sync hook and `ensureRegistered`, which plugins built on it call. */
+const MIN_NATIVE_SURFACE = '9.1.0';
+/** First Capacitor CLI that points SPM packages at `CapApp-SPM/symlinks/capacitor-ios`. */
+const CLI_CAPACITOR_LINK = '9.1.1';
 
 function readConfig(env) {
   if (!env.CAPACITOR_CONFIG) return {};
@@ -60,6 +64,65 @@ function capacitorPluginName(id) {
     .replace(/@/g, '')
     .replace(/_\w/g, (m) => m[1].toUpperCase());
   return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+/** Compares `major.minor.patch` prefixes; prerelease tags are ignored. */
+function versionAtLeast(version, minimum) {
+  const parse = (v) => String(v).split(/[-+]/)[0].split('.').map((n) => Number.parseInt(n, 10) || 0);
+  const a = parse(version);
+  const b = parse(minimum);
+  for (let i = 0; i < 3; i++) {
+    if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0);
+  }
+  return true;
+}
+
+function readInstalledVersion(id, fromDir) {
+  try {
+    const file = require.resolve(`${id}/package.json`, { paths: [fromDir] });
+    return JSON.parse(fs.readFileSync(file, 'utf8')).version;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Capacitor builds the copy of Native Surface the app lists itself, not the plugin's own. An older
+ * direct install lacks `ensureRegistered`, so the native build would fail far from the cause.
+ */
+function assertAppNativeSurface(rootDir) {
+  const version = readInstalledVersion('@capgo/capacitor-native-surface', rootDir);
+  if (version && !versionAtLeast(version, MIN_NATIVE_SURFACE)) {
+    throw new Error(
+      `Your app installs @capgo/capacitor-native-surface ${version}, but plugins built on it need ${MIN_NATIVE_SURFACE} or later. ` +
+        'Update it, or remove it from your app dependencies: the plugins bring their own copy.',
+    );
+  }
+}
+
+/**
+ * The Capacitor package path the CLI writes into the app's SPM packages, so Native Surface uses the
+ * same one: SPM rejects one identity reached through two different paths. CLI 9.1.1 and later use a
+ * `capacitor-ios` link it creates during sync, after this hook runs; earlier CLIs use the installed
+ * `@capacitor/ios` directly.
+ */
+function capacitorPackagePath(rootDir, config) {
+  const cli = readInstalledVersion('@capacitor/cli', rootDir);
+  if (!cli || versionAtLeast(cli, CLI_CAPACITOR_LINK)) {
+    return path.resolve(rootDir, config.ios?.path || 'ios', 'App', 'CapApp-SPM', 'symlinks', 'capacitor-ios');
+  }
+  const resolved = path.dirname(require.resolve('@capacitor/ios/package.json', { paths: [rootDir] }));
+  const real = fs.realpathSync(resolved);
+  // Like the CLI, prefer the node_modules entry in the project over the resolved location.
+  for (let dir = rootDir; ; dir = path.dirname(dir)) {
+    const candidate = path.resolve(dir, 'node_modules', '@capacitor', 'ios');
+    try {
+      if (fs.realpathSync(candidate) === real) return candidate;
+    } catch {
+      // not installed at this level
+    }
+    if (path.dirname(dir) === dir) return resolved;
+  }
 }
 
 function resolveNativeSurfaceRoot(pluginRoot) {
@@ -131,6 +194,7 @@ function run(options, env = process.env) {
   const config = readConfig(env);
   const enabled = isEnabled(options, config);
   const log = (message) => console.log(`[${options.pluginName}] ${message}`);
+  if (enabled) assertAppNativeSurface(fs.realpathSync(env.CAPACITOR_ROOT_DIR || process.cwd()));
 
   if (platform === 'ios' && options.phase === 'before') {
     // Paths are written relative to each Package.swift, like the Capacitor CLI does, so they stay
@@ -147,10 +211,13 @@ function run(options, env = process.env) {
     if (updated !== current) fs.writeFileSync(file, updated);
     if (enabled) {
       const rootDir = fs.realpathSync(env.CAPACITOR_ROOT_DIR || process.cwd());
-      const link = path.resolve(rootDir, config.ios?.path || 'ios', 'App', 'CapApp-SPM', 'symlinks', 'capacitor-ios');
+      const capacitorPath = capacitorPackagePath(rootDir, config);
       const surfaceFile = path.join(nativeSurfaceRoot, 'Package.swift');
       const surfaceCurrent = fs.readFileSync(surfaceFile, 'utf8');
-      const surfaceUpdated = configureNativeSurfacePackageSwift(surfaceCurrent, toSwiftPath(nativeSurfaceRoot, link));
+      const surfaceUpdated = configureNativeSurfacePackageSwift(
+        surfaceCurrent,
+        toSwiftPath(nativeSurfaceRoot, capacitorPath),
+      );
       if (surfaceUpdated !== surfaceCurrent) fs.writeFileSync(surfaceFile, surfaceUpdated);
     }
     log(`Native Surface ${enabled ? 'included in' : 'left out of'} the iOS build.`);
@@ -184,6 +251,7 @@ module.exports = {
   run,
   runCli,
   isEnabled,
+  versionAtLeast,
   configurePackageSwift,
   configureNativeSurfacePackageSwift,
   configureSettingsGradle,
