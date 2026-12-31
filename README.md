@@ -4,7 +4,7 @@
 <p align="center"><b>Put native GPU rendering inside a normal HTML <code>&lt;canvas&gt;</code>. Metal, camera, maps, video, 3D, and native views, at up to 120 FPS, inside your Capacitor app.</b></p>
 
 <p align="center"><img src="https://raw.githubusercontent.com/Cap-go/capacitor-native-surface/main/assets/hero.png" alt="Six Native Surface libraries rendering into transparent canvases" width="720" /></p>
-<p align="center"><sub>Captured from the plugin's browser preview, drawn over a striped HTML background to show the transparency. On iOS and Android the same API renders natively.</sub></p>
+<p align="center"><sub>Browser preview over a striped page, to show the transparency. iOS and Android render it natively.</sub></p>
 
 Web UIs are fast to build, but native code renders faster. Until now you had to choose: draw it in JavaScript and drop frames, or put a native view on top of the WebView and lose scrolling, CSS, and layering. **Native Surface removes that choice.** Your native code renders on the GPU, the frames are hardware encoded and streamed over a local socket, and they appear inside a `<canvas>` you place with HTML and style with CSS.
 
