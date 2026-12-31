@@ -26,6 +26,13 @@ public class CapacitorNativeSurfacePlugin: CAPPlugin, CAPBridgedPlugin {
     ]
 
     private var nativeViewHost: NativeViewHost?
+
+    /// Registers the NativeSurface bridge when the app does not list it. Plugins built on Native Surface call
+    /// this from `load()`, so apps never install or register Native Surface themselves.
+    public static func ensureRegistered(on bridge: CAPBridgeProtocol?) {
+        guard let bridge, bridge.plugin(withName: "NativeSurface") == nil else { return }
+        bridge.registerPluginInstance(CapacitorNativeSurfacePlugin())
+    }
     private let demoGlassProvider = DemoNativeGlassViewProvider()
     private let demoPopupProvider = DemoNativePopupViewProvider()
 

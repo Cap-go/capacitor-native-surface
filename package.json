@@ -14,7 +14,8 @@
     "ios/Sources",
     "ios/Tests",
     "Package.swift",
-    "CapgoCapacitorNativeSurface.podspec"
+    "CapgoCapacitorNativeSurface.podspec",
+    "scripts/capacitor-hook.cjs"
   ],
   "author": "Martin Donadieu <martin@capgo.app>",
   "license": "MPL-2.0",

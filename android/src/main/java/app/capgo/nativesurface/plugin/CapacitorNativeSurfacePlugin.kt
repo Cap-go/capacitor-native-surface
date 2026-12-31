@@ -7,6 +7,7 @@ import app.capgo.nativesurface.core.NativeSurfaceConfig
 import app.capgo.nativesurface.core.NativeSurfaceManager
 import app.capgo.nativesurface.core.NativeSurfaceRegistry
 import app.capgo.nativesurface.core.NativeViewHost
+import com.getcapacitor.Bridge
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
@@ -19,6 +20,18 @@ import kotlin.math.roundToInt
 class CapacitorNativeSurfacePlugin : Plugin() {
     private val pluginVersion = "9.0.1"
     private val nativeViewHost = NativeViewHost()
+
+    companion object {
+        /**
+         * Registers the NativeSurface bridge when the app does not list it. Plugins built on Native Surface call
+         * this from `load()`, so apps never install or register Native Surface themselves.
+         */
+        @JvmStatic
+        fun ensureRegistered(bridge: Bridge?) {
+            if (bridge == null || bridge.getPlugin("NativeSurface") != null) return
+            bridge.registerPlugin(CapacitorNativeSurfacePlugin::class.java)
+        }
+    }
 
     override fun load() {
         super.load()
