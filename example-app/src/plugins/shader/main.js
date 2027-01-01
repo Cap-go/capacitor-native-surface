@@ -1,5 +1,5 @@
 import './style.css';
-import { onLeave } from '../../nav';
+import { isLeaving, onLeave } from '../../nav';
 
 import { Capacitor } from '@capacitor/core';
 import { NativeShader, NativeShaderSurface } from '@capgo/capacitor-native-shader';
@@ -50,11 +50,21 @@ function updateTelemetry(stats) {
   mMode.textContent = stats.rendererMode === 'web-fallback' ? stats.codec : stats.rendererMode;
 }
 
-async function restartSurface() {
+let restarting = Promise.resolve();
+
+// Serialized so a restart never overlaps another one or the leave cleanup.
+function restartSurface() {
+  const run = restarting.then(replaceSurface);
+  restarting = run.catch(() => undefined);
+  return run;
+}
+
+async function replaceSurface() {
   if (surface) {
     await surface.stop();
     surface = null;
   }
+  if (isLeaving()) return;
 
   const currentCanvas = document.getElementById('shader-canvas');
   const freshCanvas = currentCanvas.cloneNode(false);
@@ -138,7 +148,7 @@ btnCompile.addEventListener('click', async () => {
           float t = u.time * u.speed;
           float wave = 0.5 + 0.5 * sin((uv.x * 10.0 + uv.y * 6.0) + t * 2.5);
           float3 rgb = iridescence(wave * 0.9, t * 0.5) * (0.8 + 0.4 * u.intensity);
-          float alpha = smoothstep(0.95, 0.2, length((uv - 0.5) * 1.8)) * 0.9;
+          float alpha = (1.0 - smoothstep(0.2, 0.95, length((uv - 0.5) * 1.8))) * 0.9;
           return finalizeOutput(rgb, alpha, uv, isAlphaHalf, u);
         }
       `,
@@ -147,7 +157,7 @@ btnCompile.addEventListener('click', async () => {
           float t = u_time * u_speed;
           float wave = 0.5 + 0.5 * sin((v_uv.x * 10.0 + v_uv.y * 6.0) + t * 2.5);
           vec3 rgb = 0.55 + 0.45 * cos(6.28318 * (wave + vec3(0.0, 0.33, 0.67) + t * 0.15));
-          float alpha = smoothstep(0.95, 0.2, length((v_uv - 0.5) * 1.8)) * 0.9;
+          float alpha = (1.0 - smoothstep(0.2, 0.95, length((v_uv - 0.5) * 1.8))) * 0.9;
           if (u_alphaMode < 0.5) {
             fragColor = vec4(mix(vec3(0.05, 0.08, 0.15), rgb * u_intensity, alpha), 1.0);
           } else {
@@ -186,4 +196,4 @@ modalBackdrop.addEventListener('click', (event) => {
 
 void restartSurface();
 
-onLeave(() => surface?.stop());
+onLeave(() => restarting.then(() => surface?.stop()));

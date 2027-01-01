@@ -1,5 +1,5 @@
 import './style.css';
-import { onLeave } from '../../nav';
+import { isLeaving, onLeave } from '../../nav';
 
 import { NativePopup, NativePopupSurface, defineNativePopupElement } from '@capgo/capacitor-native-popup';
 
@@ -84,11 +84,21 @@ const appendLog = (line) => {
 };
 
 
-async function mountSurface() {
+let mounting = Promise.resolve();
+
+// Serialized so overlapping mode switches never orphan a running popup.
+function mountSurface() {
+  const run = mounting.then(replaceSurface);
+  mounting = run.catch(() => undefined);
+  return run;
+}
+
+async function replaceSurface() {
   if (popupSurface) {
     await popupSurface.stop();
     popupSurface = null;
   }
+  if (isLeaving()) return;
 
   // Recreate canvas element so OffscreenCanvas transfer never collides across restarts
   const freshCanvas = document.createElement('canvas');
@@ -218,4 +228,4 @@ if (stageBackdrop && canvasEl) {
   void mountSurface();
 }
 
-onLeave(() => popupSurface?.stop());
+onLeave(() => mounting.then(() => popupSurface?.stop()));

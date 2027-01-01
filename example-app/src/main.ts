@@ -2,7 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { NativeSurface, NativeSurfaceClient, NativeViewController, type SurfaceTelemetry } from '@capgo/capacitor-native-surface';
 
 import { showStack, stopLab } from './lab';
-import { onLeave } from './nav';
+import { isLeaving, onLeave } from './nav';
 
 const canvas = document.getElementById('gpu-canvas') as HTMLCanvasElement;
 const surfaceFrame = document.getElementById('surface-frame') as HTMLDivElement;
@@ -55,11 +55,21 @@ function updateTelemetry(stats: SurfaceTelemetry): void {
   mMode.textContent = stats.rendererMode;
 }
 
-async function restartSurface(): Promise<void> {
+let restarting: Promise<void> = Promise.resolve();
+
+// Serialized so a restart never overlaps another one or the leave cleanup.
+function restartSurface(): Promise<void> {
+  const run = restarting.then(replaceSurface);
+  restarting = run.catch(() => undefined);
+  return run;
+}
+
+async function replaceSurface(): Promise<void> {
   if (client) {
     await client.stop();
     client = null;
   }
+  if (isLeaving()) return;
 
   // Replace canvas if it was transferred to an OffscreenCanvas worker
   const freshCanvas = canvas.cloneNode(false) as HTMLCanvasElement;
@@ -191,10 +201,12 @@ mapButton.addEventListener('click', async () => {
         bitrate: 16_000_000,
         onError: (error) => { mapStatus.textContent = error.message; },
       });
+      // Tracked before start so leaving during startup still stops it.
+      mapController = controller;
       try {
         await controller.start();
-        mapController = controller;
       } catch (error) {
+        mapController = null;
         await controller.stop();
         mapSlot.replaceChildren();
         throw error;
@@ -248,4 +260,6 @@ async function switchTab(toLab: boolean) {
 openLab.onclick = () => void switchTab(true);
 original.onclick = () => void switchTab(false);
 
-onLeave(() => Promise.all([client?.stop(), mapController?.stop(), modeBController?.unmount(), stopLab()]));
+onLeave(() =>
+  Promise.all([restarting.then(() => client?.stop()), mapController?.stop(), modeBController?.unmount(), stopLab()]),
+);

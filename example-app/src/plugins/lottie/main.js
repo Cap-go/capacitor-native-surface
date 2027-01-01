@@ -123,6 +123,8 @@ const speedValue = document.getElementById('speed-value');
 const jsonInput = document.getElementById('lottie-json-input');
 
 let currentPreset = 'confetti-burst';
+// JSON loaded with "Load Lottie JSON", or null while a preset plays.
+let customJson = null;
 jsonInput.value = SAMPLE_SPINNING_STAR;
 
 const setOutput = (value) => {
@@ -142,6 +144,7 @@ for (const btn of presetButtons) {
   btn.addEventListener('click', async () => {
     const preset = btn.dataset.preset;
     currentPreset = preset;
+    customJson = null;
     for (const item of presetButtons) {
       item.classList.toggle('active', item === btn);
     }
@@ -174,7 +177,7 @@ loopToggle.addEventListener('change', async () => {
   if (!surfaceId) return;
   await NativeLottie.loadAnimation({
     surfaceId,
-    preset: currentPreset,
+    ...(customJson ? { animationJson: customJson } : { preset: currentPreset }),
     loop: loopToggle.checked,
     speed: Number(speedSlider.value),
     autoplay: true,
@@ -238,6 +241,7 @@ document.getElementById('load-json').addEventListener('click', async () => {
       speed: Number(speedSlider.value),
       autoplay: true,
     });
+    customJson = jsonInput.value;
     setOutput({ action: 'loadAnimationJson', bytes: jsonInput.value.length, surfaceId });
   } catch (error) {
     setOutput(`Invalid JSON: ${error?.message ?? error}`);
@@ -255,6 +259,7 @@ document.getElementById('clear-json').addEventListener('click', async () => {
     speed: Number(speedSlider.value),
     autoplay: true,
   });
+  customJson = null;
   setOutput({ action: 'restorePreset', preset: currentPreset });
 });
 

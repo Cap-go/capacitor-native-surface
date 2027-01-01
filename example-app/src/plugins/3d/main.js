@@ -123,16 +123,25 @@ getVersionBtn.addEventListener('click', async () => {
   }
 });
 
+// The modal stays inside the stage to show DOM stacking over the canvas, so it keeps focus itself.
+function closeModal() {
+  htmlModal.hidden = true;
+  openModalBtn.focus();
+}
+
 openModalBtn.addEventListener('click', () => {
   htmlModal.hidden = false;
+  closeModalBtn.focus();
 });
 
-closeModalBtn.addEventListener('click', () => {
-  htmlModal.hidden = true;
-});
+closeModalBtn.addEventListener('click', closeModal);
 
 htmlModal.addEventListener('click', (event) => {
-  if (event.target === htmlModal) {
-    htmlModal.hidden = true;
-  }
+  if (event.target === htmlModal) closeModal();
+});
+
+// Close Modal is the only control in the modal: Tab stays on it, Escape closes.
+htmlModal.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') closeModal();
+  else if (event.key === 'Tab') event.preventDefault();
 });
