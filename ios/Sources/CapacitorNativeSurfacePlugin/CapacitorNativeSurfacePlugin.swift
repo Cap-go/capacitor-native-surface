@@ -7,7 +7,7 @@ import UIKit
 
 @objc(CapacitorNativeSurfacePlugin)
 public class CapacitorNativeSurfacePlugin: CAPPlugin, CAPBridgedPlugin {
-    private let pluginVersion = "9.1.0"
+    private let pluginVersion = "9.1.1"
 
     public let identifier = "CapacitorNativeSurfacePlugin"
     public let jsName = "NativeSurface"
