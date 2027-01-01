@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="viewport-fit=cover, width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="msapplication-tap-highlight" content="no" />
+    <title>@capgo/capacitor-native-charts Showcase</title>
+    <link rel="stylesheet" href="./src/plugins/charts/style.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <span class="eyebrow">CAPACITOR 9 · MODE A GPU STREAM</span>
+          <h1>@capgo/capacitor-native-charts</h1>
+        </div>
+        <div class="price-readout">
+          <span id="live-price">$148.50</span>
+          <span id="live-delta" class="delta positive">+0.00%</span>
+        </div>
+      </header>
+
+      <section id="stage-card" class="stage-card">
+        <div class="hud-row">
+          <span id="hud-fps" class="hud-pill">-- FPS</span>
+          <span id="hud-mode" class="hud-pill">initializing</span>
+          <span id="hud-points" class="hud-pill">10,000 pts</span>
+          <span id="hud-timing" class="hud-pill">enc --ms · dec --ms</span>
+        </div>
+        <native-charts-canvas
+          id="main-chart"
+          surface-id="main-trading-chart"
+          chart-type="area"
+          accent="#22d3ee"
+          demo-count="10000"
+          fps="60"
+        ></native-charts-canvas>
+        <div class="hint-bar">Drag across chart to scrub crosshair · Pinch or use slider to zoom</div>
+      </section>
+
+      <section class="controls-card">
+        <div class="control-group">
+          <span class="group-label">Chart Type</span>
+          <div class="pill-row" id="chart-type-buttons">
+            <button data-type="area" class="chip active">Area</button>
+            <button data-type="candlestick" class="chip">Candlestick</button>
+            <button data-type="line" class="chip">Line</button>
+            <button data-type="bar" class="chip">Bar</button>
+            <button data-type="sparkline" class="chip">Sparkline</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="group-label">Native Dataset & Live Stream</span>
+          <div class="pill-row">
+            <button id="btn-gen-1k" class="chip">1k pts</button>
+            <button id="btn-gen-10k" class="chip active">10k pts</button>
+            <button id="btn-gen-50k" class="chip">50k pts</button>
+            <button id="btn-live-stream" class="chip accent">Start Live Ticks</button>
+            <button id="btn-toggle-alpha" class="chip">Stacked Alpha: Off</button>
+            <button id="btn-version" class="chip">Version</button>
+          </div>
+        </div>
+
+        <div class="sliders">
+          <label class="slider-field">
+            <span>Zoom: <strong id="zoom-val">1.0x</strong></span>
+            <input id="zoom-slider" type="range" min="1" max="32" step="0.5" value="1" />
+          </label>
+          <label class="slider-field">
+            <span>Pan: <strong id="pan-val">100%</strong></span>
+            <input id="pan-slider" type="range" min="0" max="1" step="0.01" value="1" />
+          </label>
+        </div>
+
+        <pre id="plugin-log">Ready — drag or pinch on the chart canvas.</pre>
+      </section>
+    </main>
+    <script type="module" src="./src/plugins/charts/main.js"></script>
+  </body>
+</html>

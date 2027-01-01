@@ -12,7 +12,12 @@
     "@capacitor/android": "^9.0.0",
     "@capacitor/core": "^9.0.0",
     "@capacitor/ios": "^9.0.0",
-    "@capgo/capacitor-native-surface": "file:.."
+    "@capgo/capacitor-native-surface": "file:..",
+    "@capgo/capacitor-native-shader": "^9.0.2",
+    "@capgo/capacitor-native-3d": "^9.0.2",
+    "@capgo/capacitor-native-popup": "^9.0.1",
+    "@capgo/capacitor-native-charts": "^9.0.2",
+    "@capgo/capacitor-native-lottie": "^9.0.2"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.0.0",

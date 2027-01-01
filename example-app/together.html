@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>All native plugins together</title>
+    <link rel="stylesheet" href="./src/together.css" />
+  </head>
+  <body>
+    <main>
+      <section>
+        <h2>Shader</h2>
+        <div class="stage">
+          <p>HTML text behind native liquid glass</p>
+          <native-shader-canvas preset="liquid-glass" alpha></native-shader-canvas>
+          <button id="tap">HTML button on top</button>
+        </div>
+      </section>
+      <section>
+        <h2>3D</h2>
+        <div class="stage">
+          <p>HTML text behind the model</p>
+          <native-3d-canvas model="metallic-torus" metalness="0.85" roughness="0.18" color="#38bdf8" alpha></native-3d-canvas>
+        </div>
+      </section>
+      <section>
+        <h2>Charts</h2>
+        <div class="stage">
+          <native-charts-canvas chart-type="area" accent="#22d3ee" demo-count="10000"></native-charts-canvas>
+        </div>
+      </section>
+      <section>
+        <h2>Lottie</h2>
+        <div class="stage">
+          <p>Tap for a burst</p>
+          <native-lottie-canvas preset="confetti-burst" alpha></native-lottie-canvas>
+        </div>
+      </section>
+      <section>
+        <h2>Popup</h2>
+        <div class="stage tall">
+          <p>HTML text behind the glass card</p>
+          <native-popup-canvas
+            popup-style="glass-card"
+            theme="dark"
+            badge="NATIVE"
+            title="A native card"
+            message="Rendered by the phone, placed by HTML."
+          ></native-popup-canvas>
+        </div>
+      </section>
+    </main>
+    <output id="fps">Starting…</output>
+    <script type="module" src="./src/together.ts"></script>
+  </body>
+</html>

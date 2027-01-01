@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="viewport-fit=cover, width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="msapplication-tap-highlight" content="no" />
+    <title>@capgo/capacitor-native-popup</title>
+    <link rel="stylesheet" href="./src/plugins/popup/style.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="hero">
+        <div class="eyebrow">Capgo Native Surface Ecosystem</div>
+        <h1>@capgo/capacitor-native-popup</h1>
+        <p class="lead">
+          Genuine native UIKit &amp; Android popups, glass cards, popovers, context menus, and action sheets rendered
+          directly inside a transparent DOM <code>&lt;canvas&gt;</code> with hit-tested actions.
+        </p>
+      </header>
+
+      <section class="stage-card">
+        <div class="stage-header">
+          <span class="stage-pill" id="active-mode-badge">Mode A · Transparent Canvas</span>
+          <span class="stage-meta" id="telemetry-readout">Initializing surface…</span>
+        </div>
+
+        <div class="stage-backdrop" id="stage-backdrop">
+          <div class="backdrop-orb orb-a"></div>
+          <div class="backdrop-orb orb-b"></div>
+          <div class="backdrop-grid-label">LIVE HTML CONTENT BEHIND TRANSPARENT NATIVE POPUP</div>
+          <canvas id="popup-canvas" class="popup-canvas"></canvas>
+          <div id="popup-native-host" class="popup-native-host" hidden></div>
+        </div>
+      </section>
+
+      <section class="controls">
+        <div class="control-group">
+          <label>Popup Style</label>
+          <div class="pill-row" id="style-buttons">
+            <button type="button" class="pill active" data-style="glass-card">Glass Card</button>
+            <button type="button" class="pill" data-style="popover">Popover</button>
+            <button type="button" class="pill" data-style="action-sheet">Action Sheet</button>
+            <button type="button" class="pill" data-style="context-menu">Context Menu</button>
+            <button type="button" class="pill" data-style="alert">Alert</button>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <div class="control-group">
+            <label>Theme</label>
+            <div class="pill-row" id="theme-buttons">
+              <button type="button" class="pill active" data-theme="dark">Dark</button>
+              <button type="button" class="pill" data-theme="light">Light</button>
+              <button type="button" class="pill" data-theme="auto">Auto</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label>Rendering Mode</label>
+            <div class="pill-row" id="mode-buttons">
+              <button type="button" class="pill active" data-mode="canvas">Mode A (Canvas)</button>
+              <button type="button" class="pill" data-mode="native-view">Mode B (Native View)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="control-row inputs-row">
+          <div class="control-group">
+            <label for="input-badge">Badge</label>
+            <input id="input-badge" type="text" value="NATIVE POPUP" />
+          </div>
+          <div class="control-group">
+            <label for="input-title">Title</label>
+            <input id="input-title" type="text" value="Deploy Live Update?" />
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label for="input-message">Message</label>
+          <input
+            id="input-message"
+            type="text"
+            value="Push v9.0.0 instantly to iOS & Android with native glass alpha transparency."
+          />
+        </div>
+
+        <div class="action-bar">
+          <button type="button" id="apply-update" class="primary">Update Popup</button>
+          <button type="button" id="toggle-visible">Hide Popup</button>
+          <button type="button" id="force-redraw">Redraw</button>
+          <button type="button" id="get-version">Get Version</button>
+        </div>
+      </section>
+
+      <section class="log-card">
+        <div class="log-header">
+          <h2>Action Event Log (<code>popupAction</code>)</h2>
+          <button type="button" id="clear-log" class="ghost">Clear</button>
+        </div>
+        <pre id="event-log">Tap any native button inside the popup canvas above…</pre>
+      </section>
+    </main>
+    <script type="module" src="./src/plugins/popup/main.js"></script>
+  </body>
+</html>
